@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { OTHER_SERVICE, otherServiceLabel, resolveServiceSlug, services } from "@/content/services";
-import { clearSent, failureMessage, isContactDirty, type ContactDraft } from "@/lib/os/contact-submit";
+import { CONTACT_ENDPOINT, submitContact } from "@/lib/contact/submit";
+import { clearSent, isContactDirty, type ContactDraft } from "@/lib/os/contact-submit";
 import { isUsableElement } from "../focus-manager";
 import { useCloseConfirm, useWindowGuard, useWindowId } from "../window-guard";
 import { useOsActions, useOsStatic } from "../os-context";
@@ -96,22 +97,16 @@ export default function Contact() {
     controller.current = request;
     setStatus("sending");
     setFeedback("");
-    try {
-      const response = await fetch("/api/contact/", { method: "POST", body: new FormData(element), signal: request.signal });
-      const data: { code?: string } = await response.json().catch(() => ({}));
-      if (!response.ok) {
-        throw new Error(failureMessage({ status: response.status, retryAfter: response.headers.get("Retry-After"), code: data.code }, form));
-      }
-      if (request.signal.aborted) return;
+    const result = await submitContact(new FormData(element), form, { signal: request.signal });
+    if (request.signal.aborted) return;
+    if (result.ok) {
       setStatus("success");
       setFeedback(form.success);
       setDraft((current) => clearSent(current, sent));
-    } catch (error) {
-      if (request.signal.aborted) return;
+    } else {
       setStatus("error");
       window.dispatchEvent(new Event("edav:contact-help"));
-      // `fetch` lanza TypeError (mensaje técnico en inglés) cuando no hay red.
-      setFeedback(error instanceof TypeError ? form.network : error instanceof Error && error.message ? error.message : form.generic);
+      setFeedback(result.message);
     }
   }
 
@@ -136,7 +131,8 @@ export default function Contact() {
           </div>
         </div>
       ) : null}
-      <form className={styles.form} data-os-contact onSubmit={submit} noValidate>
+      <form className={styles.form} data-os-contact method="post" action={CONTACT_ENDPOINT} onSubmit={submit} noValidate>
+        <input type="hidden" name="locale" value={locale} />
         <div className={styles.row}>
           <label className={styles.label}>{form.name}
             <input ref={firstField} className={`xp-field ${styles.field}`} name="name" autoComplete="name" minLength={2} required placeholder={form.namePlaceholder} value={draft.name} onChange={update("name")}/>

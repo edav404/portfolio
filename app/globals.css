@@ -287,6 +287,9 @@ table { border-collapse: collapse; width: 100%; }
 .form-message { margin: 1rem 0 0; padding: .8rem; border-radius: var(--radius-md); font-size: .85rem; }
 .form-message.success { color: var(--color-success-strong); background: var(--color-success-bg); }
 .form-message.error { color: var(--color-error); background: var(--color-error-bg); }
+/* Mensajes del envío sin JavaScript: ocultos salvo que la URL apunte a ellos (`#estado-…`). */
+.form-status-target { display: none; }
+.form-status-target:target { display: block; }
 .not-found { min-height: 78vh; display: grid; place-items: center; align-content: center; padding-block: 5rem; }
 .error-code { color: transparent; font: 700 clamp(8rem,25vw,18rem)/.8 var(--font-mono); -webkit-text-stroke: 2px var(--color-border-accent); }
 .error-window { width: min(700px,100%); margin-top: -2rem; }

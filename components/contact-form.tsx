@@ -3,19 +3,12 @@
 import { FormEvent, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { OTHER_SERVICE, otherServiceLabel, resolveServiceSlug, services } from "@/content/services";
-import { isContactErrorCode, type ContactErrorCode } from "@/content/contact-errors";
+import { contactErrorCodes, type ContactErrorCode } from "@/content/contact-errors";
+import { CONTACT_ENDPOINT, submitContact } from "@/lib/contact/submit";
+import { statusAnchor } from "@/lib/contact/native";
 import { useLocale } from "@/lib/i18n/locale-context";
 
 type FormState = "idle" | "sending" | "success" | "error";
-
-/** `Retry-After` puede venir en segundos o como fecha HTTP. Devuelve segundos o `null`. */
-function parseRetryAfter(header: string | null): number | null {
-  if (!header) return null;
-  const seconds = Number(header);
-  if (Number.isFinite(seconds) && seconds >= 0) return Math.ceil(seconds);
-  const date = Date.parse(header);
-  return Number.isNaN(date) ? null : Math.max(0, Math.ceil((date - Date.now()) / 1000));
-}
 
 /** Textos del formulario ya resueltos por el servidor (`uiFor(locale, "contactForm")`). */
 export type ContactFormCopy = {
@@ -29,12 +22,6 @@ export type ContactFormCopy = {
 
 /** Códigos que devuelve `/api/contact` (mismos que `contactErrorCodes` de content/ui.ts; lo comprueba un test). */
 export type { ContactErrorCode };
-
-function waitText(seconds: number, units: ContactFormCopy["waitUnits"]): string {
-  if (seconds < 60) return seconds <= 1 ? units.second : units.seconds.replace("{n}", String(seconds));
-  const minutes = Math.ceil(seconds / 60);
-  return minutes === 1 ? units.minute : units.minutes.replace("{n}", String(minutes));
-}
 
 type ContactFormProps = {
   copy: ContactFormCopy;
@@ -54,27 +41,20 @@ export function ContactForm({ copy, defaultService }: ContactFormProps) {
     if (!form.reportValidity()) return;
     setState("sending");
     setMessage("");
-    try {
-      const response = await fetch("/api/contact/", { method: "POST", body: new FormData(form) });
-      const data: { code?: string } = await response.json().catch(() => ({}));
-      if (!response.ok) {
-        const wait = response.status === 429 ? parseRetryAfter(response.headers.get("Retry-After")) : null;
-        // El cliente traduce el código; el `message` de la API queda solo por compatibilidad.
-        const known = isContactErrorCode(data.code) ? copy.errors[data.code] : null;
-        throw new Error(wait !== null ? copy.rateLimitedWait.replace("{wait}", waitText(wait, copy.waitUnits)) : known ?? copy.generic);
-      }
+    const result = await submitContact(new FormData(form), copy);
+    if (result.ok) {
       setState("success");
       setMessage(copy.success);
       form.reset();
-    } catch (error) {
+    } else {
       setState("error");
-      // `fetch` lanza TypeError (mensaje técnico en inglés) cuando no hay red.
-      setMessage(error instanceof TypeError ? copy.network : error instanceof Error && error.message ? error.message : copy.generic);
+      setMessage(result.message);
     }
   }
 
   return (
-    <form className="contact-form" onSubmit={submit} noValidate>
+    <form className="contact-form" method="post" action={CONTACT_ENDPOINT} onSubmit={submit} noValidate>
+      <input type="hidden" name="locale" value={locale} />
       <div className="form-row">
         <label>{copy.name}<input name="name" autoComplete="name" minLength={2} required placeholder={copy.namePlaceholder} /></label>
         <label>{copy.email}<input name="email" type="email" autoComplete="email" required placeholder={copy.emailPlaceholder} /></label>
@@ -92,6 +72,9 @@ export function ContactForm({ copy, defaultService }: ContactFormProps) {
       <button className="button" type="submit" disabled={state === "sending"}>{state === "sending" ? copy.sending : copy.submit}</button>
       {/* Región viva siempre presente para que los lectores de pantalla anuncien el cambio. */}
       <p className={message ? `form-message ${state}` : "sr-only"} role="status">{message}</p>
+      {/* Sin JavaScript, el servidor vuelve aquí con `?enviado=1`/`?error=<code>#estado-…`: `:target` muestra el mensaje (HTML estático). */}
+      <p id={statusAnchor({ ok: true })} className="form-message success form-status-target">{copy.success}</p>
+      {contactErrorCodes.map((code) => <p key={code} id={statusAnchor({ ok: false, code })} className="form-message error form-status-target">{copy.errors[code]}</p>)}
     </form>
   );
 }

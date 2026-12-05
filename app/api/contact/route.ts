@@ -3,6 +3,7 @@ import type { ContactErrorCode } from "@/content/contact-errors";
 import { describeSmtpError, EMAIL_RE, getMailConfig, sendMail } from "@/lib/server/mailer";
 import { clientKey, createRateLimiter } from "@/lib/server/rate-limit";
 import { isSameOriginRequest } from "@/lib/server/same-origin";
+import { contactReturnUrl, resolveLocale, wantsRedirect } from "@/lib/contact/native";
 
 // Por IP (IPv6 agrupada por /64) y global (protege el SMTP aunque roten las IP).
 const perIp = createRateLimiter({ name: "contact", limit: 5, windowMs: 10 * 60_000 });
@@ -33,14 +34,35 @@ const messages = {
 
 const noStore = { "Cache-Control": "no-store" };
 
-/** Error: `{ ok: false, code, message }`. */
-function fail(code: ContactErrorCode, status: number, message: string, headers?: Record<string, string>) {
-  return Response.json({ ok: false, code, message }, { status, headers: { ...noStore, ...headers } });
-}
+type Reply = {
+  /** Error: JSON `{ ok: false, code, message }` o, en envío nativo, 303 a la página de contacto con `?error=<code>`. */
+  fail(code: ContactErrorCode, status: number, message: string, headers?: Record<string, string>): Response;
+  /** Éxito: JSON `{ ok: true, message }` o 303 con `?enviado=1`. */
+  success(message: string): Response;
+  /** Una vez leído el formulario, fija el idioma de la redirección (campo oculto `locale`). */
+  setLocale(field: unknown): void;
+};
 
-/** Éxito: `{ ok: true, message }`. */
-function success(message: string) {
-  return Response.json({ ok: true, message }, { status: 200, headers: noStore });
+/**
+ * Respuestas de la petición. `fetch` (con `Accept: application/json`, o sin `Accept` de navegador) recibe
+ * JSON; un envío nativo sin JavaScript (`Accept: text/html`) recibe un 303 (ver lib/contact/native.ts).
+ * Hasta leer el formulario el idioma sale del `Referer`.
+ */
+function createReply(request: Request): Reply {
+  const native = wantsRedirect(request.headers.get("accept"));
+  let locale = resolveLocale(null, request.headers.get("referer"));
+  const redirect = (outcome: Parameters<typeof contactReturnUrl>[1]) =>
+    new Response(null, { status: 303, headers: { ...noStore, Location: contactReturnUrl(locale, outcome) } });
+  return {
+    fail: (code, status, message, headers) =>
+      native
+        ? redirect({ ok: false, code })
+        : Response.json({ ok: false, code, message }, { status, headers: { ...noStore, ...headers } }),
+    success: (message) => (native ? redirect({ ok: true }) : Response.json({ ok: true, message }, { status: 200, headers: noStore })),
+    setLocale: (field) => {
+      locale = resolveLocale(field, request.headers.get("referer"));
+    },
+  };
 }
 
 type BodyResult = { ok: true; body: Uint8Array<ArrayBuffer> } | { ok: false; reason: "too-large" | "timeout" | "invalid" };
@@ -117,6 +139,7 @@ function logRejection(reason: keyof typeof rejections) {
 }
 
 export async function POST(request: Request) {
+  const { fail, success, setLocale } = createReply(request);
   // Antes del rate limit: un POST cross-site no debe gastar la cuota de la IP del visitante.
   if (!isSameOriginRequest(request)) return fail("origin", 403, messages.origin);
 
@@ -144,6 +167,9 @@ export async function POST(request: Request) {
   } catch {
     return fail("invalid", 400, messages.badRequest);
   }
+
+  const localeField = form.get("locale");
+  setLocale(typeof localeField === "string" ? localeField : null);
 
   // Honeypot: los bots rellenan el campo oculto; respondemos éxito sin enviar.
   if (line(form, "website", 200)) return success("Mensaje recibido.");
