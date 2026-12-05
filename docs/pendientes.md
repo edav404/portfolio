@@ -52,7 +52,7 @@ Cerrada en la rama `fase/2-dependencias-fixes` (commits `a172005`…). Notas: la
 - [ ] Portada `/` (vista web + botón "Abrir EDAV Desktop 98") y `/?view=retro`
 - [ ] `docs/seo-blog.md`: mejoras aplicadas a los 2 artículos; títulos con sufijo "| edav"
 - [ ] `docs/seguridad-proxies.md`: elegir escenario Cloudflare/Traefik (se cierra en la Fase 8)
-- [ ] CSP: revisar consola en todas las vistas y pasar `CSP_ENFORCE` a `true`
+- [x] CSP en enforcement (`CSP_ENFORCE` por defecto; `CSP_REPORT_ONLY=1` en build la devuelve a Report-Only). Verificada con `npm run csp:check` (10 vistas, asistente, audio, protector) y en CI. Pendiente en producción: confirmar que Cloudflare/Coolify no inyectan scripts (p. ej. Rocket Loader/analytics) que la política bloquearía.
 - [ ] Fase 3: revisar la traducción EN (`content/*.ts`, `ui.ts`, `pages.ts`), el orden de proyectos destacados en portada, el texto "Asistente de configuración de proyecto" y el diseño visual en navegador (fondo de interiores más claro, selector de idioma)
 - [ ] Formulario: honeypot, 422 y envío SMTP real; escritorio completo en navegador
 

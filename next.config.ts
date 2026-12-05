@@ -10,10 +10,11 @@ const isDev = process.env.NODE_ENV === "development";
  * Por eso `script-src` necesita `'unsafe-inline'` (scripts inline de hidratación de Next).
  * Ver node_modules/next/dist/docs/01-app/02-guides/content-security-policy.md.
  *
- * Se publica en Report-Only: las violaciones salen en la consola del navegador y no bloquean nada.
- * Cuando la consola esté limpia en todas las vistas, cambiar CSP_ENFORCE a `true`.
+ * Se aplica (enforcement) por defecto; `npm run csp:check` la verifica contra el build real (portada,
+ * proyectos, contacto, /os/, asistente, audio y protector de pantalla). Para volver a Report-Only al
+ * compilar, `CSP_REPORT_ONLY=1`. Las cabeceras se fijan en build: no se cambian con el servidor en marcha.
  */
-const CSP_ENFORCE = false;
+const CSP_ENFORCE = process.env.CSP_REPORT_ONLY !== "1";
 
 const cspDirectives = [
   "default-src 'self'",

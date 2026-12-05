@@ -70,7 +70,7 @@ jobs:
   #   E2E_NO_SANDBOX  cualquier valor añade --no-sandbox (el sandbox de Chrome falla en runners sin userns).
   #   E2E_ROOT        raíz con `.next/standalone` a servir (por defecto, este repo). Sirve una copia para no pisar el build.
   #   E2E_VERBOSE     (pocket) imprime cada comprobación, no solo los fallos.
-  # Puertos: smoke y e2e:os en 3111, e2e:pocket en 3121 (cada script arranca y detiene su servidor con --serve).
+  # Puertos: smoke y e2e:os en 3111, e2e:pocket en 3121, csp:check en 3131 (cada script arranca y detiene su servidor con --serve).
   os-e2e:
     name: E2E del SO (standalone)
     runs-on: ubuntu-latest
@@ -107,6 +107,9 @@ jobs:
           npm run smoke -- http://127.0.0.1:3111; STATUS=$?
           kill $SERVER_PID
           exit $STATUS
+
+      - name: Verificar la CSP contra el build (enforcement)
+        run: npm run csp:check
 
       - name: E2E de historial y foco del SO
         run: npm run e2e:os
