@@ -51,6 +51,7 @@
 .button-row { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: 1.8rem; }
 .text-link { display: inline-flex; align-items: center; gap: .45rem; color: var(--color-accent-strong); font-weight: 700; }
 .text-link svg { width: 17px; transition: transform .2s; }
+.project-hero .mode-link { display: block; margin-top: 1rem; }
 .text-link:hover svg { transform: translateX(4px); }
 .center-action { display: flex; justify-content: center; margin-top: 2.5rem; }
 /* Kit de contacto (UX-02): CV, correo, LinkedIn y GitHub. */
@@ -317,7 +318,7 @@
   .main-nav.is-open { display: grid; }
   .main-nav a { padding: .9rem; }
   .main-nav .nav-cta { margin: .5rem 0 0; text-align: center; }
-  .menu-button { display: grid; place-items: center; }
+  .menu-button { display: grid; place-items: center; order: 1; }
   .hero-grid { grid-template-columns: 1fr; }
   .section-heading { grid-template-columns: 1fr; gap: 1rem; }
   .testimonials-grid { grid-template-columns: 1fr 1fr; }

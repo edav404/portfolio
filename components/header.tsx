@@ -46,6 +46,11 @@ export function Header({ copy, homeHref, contactHref, cvHref, links, language, m
           <span className="brand-mark">ED</span>
           <span><strong>{copy.brandName}</strong><small>{copy.brandTagline}</small></span>
         </Link>
+        {/* El botón va antes del menú que controla (orden de tabulación en móvil); site.css lo coloca a la derecha. */}
+        <button className="menu-button" type="button" aria-expanded={open} aria-controls="main-navigation" onClick={() => setOpen(!open)}>
+          <Icon name={open ? "x" : "menu"} />
+          <span className="sr-only">{open ? copy.closeMenu : copy.openMenu}</span>
+        </button>
         <nav id="main-navigation" className={open ? "main-nav is-open" : "main-nav"} aria-label={copy.mainNav}>
           {links.map(({ href, label }) => {
             const active = href === homeHref ? pathname === homeHref : pathname.startsWith(href);
@@ -56,10 +61,6 @@ export function Header({ copy, homeHref, contactHref, cvHref, links, language, m
           <Link className="nav-cta" href={contactHref} onClick={close}>{copy.startProject}</Link>
         </nav>
         <ModeSwitch {...mode}/>
-        <button className="menu-button" type="button" aria-expanded={open} aria-controls="main-navigation" onClick={() => setOpen(!open)}>
-          <Icon name={open ? "x" : "menu"} />
-          <span className="sr-only">{open ? copy.closeMenu : copy.openMenu}</span>
-        </button>
       </div>
     </header>
   );
