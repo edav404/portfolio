@@ -5,6 +5,7 @@ import { format } from "@/content/format";
 import { profile, technologies } from "@/content/profile";
 import { intlLocale } from "@/content/routes";
 import { PROMPT, runCommand, type TerminalLine } from "@/lib/os/terminal";
+import { useOsCommands } from "../os-commands";
 import { useOsActions, useOsStatic } from "../os-context";
 import { useInitialControlFocus } from "./window-visibility";
 import styles from "./terminal.module.css";
@@ -16,6 +17,7 @@ import styles from "./terminal.module.css";
 export default function Terminal() {
   const { locale, copy } = useOsStatic();
   const actions = useOsActions();
+  const commands = useOsCommands();
   const t = copy.terminal;
   const [lines, setLines] = useState<TerminalLine[]>(() => [
     { type: "output", text: t.banner },
@@ -42,6 +44,7 @@ export default function Terminal() {
     else if (result.lines.length > 0) setLines((current) => [...current, ...result.lines]);
     if (result.open) actions.open(result.open);
     if (result.hiddenTrack) actions.openHiddenTrack();
+    if (result.screensaver) commands.startScreensaver();
     if (result.lines.some((line) => line.type === "output" || line.type === "kirby")) {
       window.dispatchEvent(new Event("edav:terminal-complete"));
     }

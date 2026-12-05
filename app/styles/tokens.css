@@ -297,6 +297,7 @@
   --c-ico-yellow: #f6c433; --c-ico-yellow-dark: #d89a12; --c-ico-yellow-light: #ffe58a;
   --c-ico-blue: #2f6fe0; --c-ico-blue-dark: #1b46a8; --c-ico-blue-light: #8fb8f7;
   --c-ico-green: #3ea53a; --c-ico-green-dark: #26741f; --c-ico-green-light: #9ad98a;
+  --c-os-screensaver-bg: #000000;
   --c-ico-red: #e0432f; --c-ico-red-dark: #a82a1a;
   --c-ico-paper: #ffffff; --c-ico-paper-shade: #d9e2f2; --c-ico-gray: #8a94a8;
   --c-ico-gray-light: #c9d0de; --c-ico-screen: #0d1b3d; --c-ico-screen-glow: #43d17a;
@@ -305,7 +306,7 @@
 
 /* Escala z del SO (§5.2). Todo dentro de .os-root { isolation: isolate }. Las ventanas usan z inline
    0…n-1 dentro de .os-windows (contexto propio). Creciente: wallpaper < icons < windows < assistant <
-   taskbar < menu < balloon < effect < modal < skip-link. */
+   taskbar < menu < balloon < effect < screensaver < modal < skip-link. */
 .os-root {
   --z-os-wallpaper: 0;
   --z-os-icons: 1;
@@ -315,6 +316,7 @@
   --z-os-menu: 40;
   --z-os-balloon: 45;
   --z-os-effect: 60;
+  --z-os-screensaver: 65;
   --z-os-modal: 70;
   --z-os-skip-link: 80;
 }

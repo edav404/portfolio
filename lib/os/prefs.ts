@@ -6,6 +6,7 @@
  * mismo tipo y referencias estables (el objeto de defaults congelado hasta que algo cambia de verdad).
  */
 import { getLocalStorage, type StorageLike } from "./persistence";
+import { DEFAULT_SCREENSAVER_MINUTES, SCREENSAVER_MODES, toScreensaverMinutes, type ScreensaverMinutes, type ScreensaverMode } from "./screensaver";
 
 export const AGENTS = {
   clippy: "Clippy", bonzi: "Bonzi", f1: "F1", genie: "Genie", genius: "Genius",
@@ -29,6 +30,9 @@ export type Prefs = {
   readonly displayName: string;
   readonly onboardingSeen: boolean;
   readonly shortcuts: boolean;
+  /** Protector de pantalla («edav rebotando» o ninguno) y minutos de inactividad (1, 5 o 10). */
+  readonly screensaver: ScreensaverMode;
+  readonly screensaverMinutes: ScreensaverMinutes;
 };
 
 export const PREFS_KEY = "edav-os:prefs:v1";
@@ -36,12 +40,14 @@ export const PREFS_VERSION = 1;
 export const DEFAULT_PREFS: Prefs = Object.freeze({
   sound: true, screenEffect: true, crtLevel: "soft", assistant: "clippy", lastAgent: "clippy",
   assistantCorner: DEFAULT_CORNER, voice: false, displayName: "", onboardingSeen: false, shortcuts: false,
+  screensaver: "bounce", screensaverMinutes: DEFAULT_SCREENSAVER_MINUTES,
 });
 
 export function samePrefs(a: Prefs, b: Prefs): boolean {
   return a.sound === b.sound && a.screenEffect === b.screenEffect && a.crtLevel === b.crtLevel
     && a.assistant === b.assistant && a.lastAgent === b.lastAgent && a.assistantCorner === b.assistantCorner
-    && a.voice === b.voice && a.displayName === b.displayName && a.onboardingSeen === b.onboardingSeen && a.shortcuts === b.shortcuts;
+    && a.voice === b.voice && a.displayName === b.displayName && a.onboardingSeen === b.onboardingSeen && a.shortcuts === b.shortcuts
+    && a.screensaver === b.screensaver && a.screensaverMinutes === b.screensaverMinutes;
 }
 
 function isAgent(value: unknown): value is AgentId {
@@ -67,6 +73,8 @@ export function normalizePrefs(value: unknown): Prefs {
     displayName: typeof v.displayName === "string" ? normalizeName(v.displayName) : "",
     onboardingSeen: v.onboardingSeen === true,
     shortcuts: v.shortcuts === true,
+    screensaver: SCREENSAVER_MODES.find((mode) => mode === v.screensaver) ?? DEFAULT_PREFS.screensaver,
+    screensaverMinutes: toScreensaverMinutes(v.screensaverMinutes),
   };
   return samePrefs(next, DEFAULT_PREFS) ? DEFAULT_PREFS : Object.freeze(next);
 }

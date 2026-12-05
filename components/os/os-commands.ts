@@ -18,6 +18,8 @@ export type OsCommands = {
   focusDesktop(): void;
   openSettings(): void;
   switchUser(): void;
+  /** Lanza el protector de pantalla ya (Vista previa, comando de terminal). */
+  startScreensaver(): void;
   setPref(patch: Partial<Prefs>): void;
 };
 

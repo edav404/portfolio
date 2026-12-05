@@ -1320,3 +1320,55 @@
   .os-root .retro-clippy-bubble { border-color: CanvasText; background: Canvas; color: CanvasText; }
   .os-boot { background: Canvas; color: CanvasText; }
 }
+
+/* ==========================================================================
+   O12. Protector de pantalla «edav rebotando» (aria-hidden; capa sobre el CRT, bajo los modales)
+   --------------------------------------------------------------------------
+   Fondo negro y logo propio en DM Mono; el color lo pone el JS con tokens `--c-*`. El logo se mueve con
+   `transform` (sin layout). Con movimiento reducido (`data-calm`) queda centrado y funde de color despacio.
+   ========================================================================== */
+.os-screensaver {
+  position: absolute;
+  inset: 0;
+  z-index: var(--z-os-screensaver);
+  overflow: hidden;
+  background: var(--c-os-screensaver-bg);
+  user-select: none;
+}
+.os-screensaver__logo {
+  position: absolute;
+  top: 0;
+  left: 0;
+  padding: .15em .5em .2em;
+  border: .08em solid currentColor;
+  border-radius: .2em;
+  color: var(--c-ico-green);
+  font: 700 clamp(2rem, 7vw, 4.5rem) / 1 var(--font-mono);
+  letter-spacing: .08em;
+  text-shadow: 0 0 .35em currentColor;
+  box-shadow: 0 0 .5em currentColor, inset 0 0 .5em currentColor;
+  white-space: nowrap;
+  opacity: 0;
+  will-change: transform;
+}
+.os-screensaver__logo[data-ready] { opacity: 1; }
+.os-screensaver__logo[data-glow] { animation: os-ss-glow 1.4s ease-out; }
+@keyframes os-ss-glow {
+  0% { text-shadow: 0 0 .35em currentColor, 0 0 1.2em currentColor, 0 0 2.4em currentColor; box-shadow: 0 0 1.2em currentColor, 0 0 2.4em currentColor, inset 0 0 1em currentColor; }
+  100% { text-shadow: 0 0 .35em currentColor; box-shadow: 0 0 .5em currentColor, inset 0 0 .5em currentColor; }
+}
+.os-screensaver__count {
+  position: absolute;
+  left: var(--space-5);
+  bottom: var(--space-5);
+  margin: 0;
+  color: var(--c-luna-cap-2);
+  font: var(--xp-text-sm) / 1 var(--font-mono);
+}
+.os-screensaver[data-calm] .os-screensaver__logo {
+  top: 50%;
+  left: 50%;
+  translate: -50% -50%;
+  transition: color 3s linear;
+  will-change: auto;
+}

@@ -470,6 +470,22 @@ export const ui = {
       cornerTopRight: { es: "Arriba a la derecha", en: "Top right" },
       cornerBottomLeft: { es: "Abajo a la izquierda", en: "Bottom left" },
       cornerBottomRight: { es: "Abajo a la derecha", en: "Bottom right" },
+      screensaverGroup: { es: "Protector de pantalla", en: "Screen saver" },
+      screensaver: { es: "Protector de pantalla", en: "Screen saver" },
+      screensaverBounce: { es: "edav rebotando", en: "Bouncing edav" },
+      screensaverNone: { es: "Ninguno", en: "None" },
+      screensaverWait: { es: "Esperar", en: "Wait" },
+      screensaverMinutes: { es: "{minutes} min", en: "{minutes} min" },
+      screensaverPreview: { es: "Vista previa", en: "Preview" },
+      screensaverHelp: {
+        es: "Salta solo con el ratón o el teclado quieto, en el escritorio y no en el móvil. Cualquier tecla, clic o movimiento lo cierra.",
+        en: "It starts by itself when the mouse and keyboard are idle, on the desktop and not on phones. Any key, click or movement closes it.",
+      },
+    },
+    /** Protector de pantalla: el logo «edav» rebotando (aria-hidden; el contador es un guiño visual). */
+    screensaver: {
+      logo: { es: "edav", en: "edav" },
+      corners: { es: "esquinas: {count}", en: "corners: {count}" },
     },
     /** Anuncios sobrios (un único `role="status"`): solo acciones del usuario. */
     announce: {
@@ -488,6 +504,8 @@ export const ui = {
       effectOff: { es: "Efecto de pantalla antigua desactivado", en: "Old screen effect off" },
       shortcutsOn: { es: "Atajos de teclado activados", en: "Keyboard shortcuts on" },
       shortcutsOff: { es: "Atajos de teclado desactivados", en: "Keyboard shortcuts off" },
+      screensaverOn: { es: "Protector de pantalla activado", en: "Screen saver on" },
+      screensaverOff: { es: "Protector de pantalla desactivado", en: "Screen saver off" },
       started: { es: "EDAV OS listo", en: "EDAV OS ready" },
       /** Menú de ventana: ajustar, centrar y restablecer posición (`{title}` = ventana). */
       snappedLeft: { es: "Ventana {title} ajustada a la izquierda", en: "Window {title} snapped to the left" },
@@ -693,6 +711,7 @@ export const ui = {
       kirby: { es: "Anomalía rosa detectada. Se comió el cursor.", en: "Pink anomaly detected. It ate the cursor." },
       a7x: { es: "Abriendo Afterlife…", en: "Opening Afterlife…" },
       velkommen: { es: "Pista oculta encontrada.", en: "Hidden track found." },
+      screensaver: { es: "Iniciando el protector de pantalla…", en: "Starting the screen saver…" },
       banner: { es: "EDAV Símbolo del sistema [Versión 98.04.04]", en: "EDAV Command Prompt [Version 98.04.04]" },
       hint: { es: "Escribe HELP para listar los comandos disponibles.", en: "Type HELP to list the available commands." },
       opening: { es: "Abriendo {app}.exe...", en: "Opening {app}.exe..." },

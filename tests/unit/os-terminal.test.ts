@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { OPENABLE, resolveApp, runCommand, type TerminalContext } from "@/lib/os/terminal";
 
 const ctx: TerminalContext = {
-  text: { opening: "Abriendo {app}.exe", requested: "Pedido {app}.exe", unknown: "'{input}' desconocido", unknownApp: "Sin app '{app}': {list}", kirby: "Anomalía rosa", a7x: "Afterlife", velkommen: "Pista oculta" },
+  text: { opening: "Abriendo {app}.exe", requested: "Pedido {app}.exe", unknown: "'{input}' desconocido", unknownApp: "Sin app '{app}': {list}", kirby: "Anomalía rosa", a7x: "Afterlife", velkommen: "Pista oculta", screensaver: "Iniciando protector" },
   whoami: "Ana: Dev, Medellín.",
   skills: "React · Next.js",
   now: () => "hoy",
@@ -71,5 +71,15 @@ describe("runCommand", () => {
     expect(runCommand("open a7x", ctx).open).toBeUndefined();
     expect(runCommand("velkommen", ctx).hiddenTrack).toBe("velkommen");
     expect(runCommand("open buscaminas", ctx).open).toBe("mines");
+  });
+
+  it("screensaver y «edav --idle» lanzan el protector sin aparecer en help", () => {
+    expect(runCommand("help", ctx).lines[1].text).not.toMatch(/screensaver|idle/);
+    for (const input of ["screensaver", "  SCREENSAVER ", "edav --idle"]) {
+      const result = runCommand(input, ctx);
+      expect(result.screensaver).toBe(true);
+      expect(result.lines[1]).toEqual({ type: "output", text: "Iniciando protector" });
+    }
+    expect(runCommand("open screensaver", ctx).screensaver).toBeUndefined();
   });
 });

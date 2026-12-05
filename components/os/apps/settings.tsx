@@ -1,6 +1,8 @@
 "use client";
 
+import { format } from "@/content/format";
 import { AGENTS, CORNERS, CRT_LEVELS, type AgentId, type CrtLevel } from "@/lib/os/prefs";
+import { SCREENSAVER_MINUTES, SCREENSAVER_MODES, toScreensaverMinutes, type ScreensaverMode } from "@/lib/os/screensaver";
 import { cornerLabel, setAssistantCollapsed } from "../assistant";
 import { useOsCommands, useOsPrefs } from "../os-commands";
 import { useOsStatic } from "../os-context";
@@ -42,6 +44,25 @@ export default function Settings() {
             {(["off", ...CRT_LEVELS] as const).map((level) => <option key={level} value={level}>{t.crtLevels[level]}</option>)}
           </select>
         </label>
+      </fieldset>
+      <fieldset className={styles.group}>
+        <legend>{t.screensaverGroup}</legend>
+        <label className={styles.check}>
+          {t.screensaver}
+          <select className="xp-field" value={prefs.screensaver} aria-describedby="os-screensaver-help" onChange={(event) => commands.setPref({ screensaver: event.currentTarget.value as ScreensaverMode })}>
+            {SCREENSAVER_MODES.map((mode) => <option key={mode} value={mode}>{mode === "bounce" ? t.screensaverBounce : t.screensaverNone}</option>)}
+          </select>
+        </label>
+        <label className={styles.check}>
+          {t.screensaverWait}
+          <select className="xp-field" value={prefs.screensaverMinutes} disabled={prefs.screensaver === "none"} onChange={(event) => commands.setPref({ screensaverMinutes: toScreensaverMinutes(Number(event.currentTarget.value)) })}>
+            {SCREENSAVER_MINUTES.map((minutes) => <option key={minutes} value={minutes}>{format(t.screensaverMinutes, { minutes })}</option>)}
+          </select>
+        </label>
+        <p id="os-screensaver-help" className={styles.hint}>{t.screensaverHelp}</p>
+        <div className={styles.actions}>
+          <button type="button" className="xp-button" onClick={commands.startScreensaver}>{t.screensaverPreview}</button>
+        </div>
       </fieldset>
       <fieldset className={styles.group}>
         <legend>{t.assistantGroup}</legend>

@@ -30,6 +30,23 @@ describe("valores por defecto", () => {
   });
 });
 
+describe("protector de pantalla", () => {
+  it("por defecto edav rebotando a los 5 minutos", () => {
+    expect(DEFAULT_PREFS).toMatchObject({ screensaver: "bounce", screensaverMinutes: 5 });
+  });
+  it("valida modo y minutos; lo inválido vuelve al defecto", () => {
+    expect(normalizePrefs({ screensaver: "dvd", screensaverMinutes: 3 })).toBe(DEFAULT_PREFS);
+    expect(normalizePrefs({ screensaver: "none", screensaverMinutes: 10 })).toMatchObject({ screensaver: "none", screensaverMinutes: 10 });
+    expect(normalizePrefs({ screensaverMinutes: "1" })).toBe(DEFAULT_PREFS);
+  });
+  it("persiste y las preferencias antiguas (sin el campo) toman el defecto", () => {
+    const store = createPrefsStore(memoryStorage());
+    store.set({ screensaver: "none", screensaverMinutes: 1 });
+    expect(parsePrefs(serializePrefs(store.getSnapshot()))).toMatchObject({ screensaver: "none", screensaverMinutes: 1 });
+    expect(parsePrefs('{"v":1,"prefs":{"sound":false}}')).toMatchObject({ screensaver: "bounce", screensaverMinutes: 5 });
+  });
+});
+
 describe("createPrefsStore (useSyncExternalStore)", () => {
   it("el snapshot de servidor y el inicial son los defaults, de la misma forma y referencia estable", () => {
     const store = createPrefsStore(memoryStorage({ [PREFS_KEY]: serializePrefs(normalizePrefs({ sound: true })) }));

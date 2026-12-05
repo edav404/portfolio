@@ -6,9 +6,9 @@ import { format } from "@/content/format";
 import type { AppId } from "./window-reducer";
 
 export type TerminalLine = { type: "command" | "output" | "error" | "kirby"; text: string };
-export type TerminalResult = { lines: TerminalLine[]; clear?: boolean; open?: AppId; hiddenTrack?: "velkommen" };
+export type TerminalResult = { lines: TerminalLine[]; clear?: boolean; open?: AppId; hiddenTrack?: "velkommen"; screensaver?: true };
 
-export type TerminalText = { opening: string; requested: string; unknown: string; unknownApp: string; kirby: string; a7x: string; velkommen: string };
+export type TerminalText = { opening: string; requested: string; unknown: string; unknownApp: string; kirby: string; a7x: string; velkommen: string; screensaver: string };
 export type TerminalContext = {
   text: TerminalText;
   /** Ya formateado: «Nombre: titular, ciudad.» */
@@ -44,6 +44,7 @@ export function runCommand(input: string, ctx: TerminalContext): TerminalResult 
   if (command === "date") return { lines: [echo, out(ctx.now())] };
   if (command === "kirby") return { lines: [echo, { type: "kirby", text: ctx.text.kirby }] };
   if (command === "a7x") return { lines: [echo, out(ctx.text.a7x)], open: "a7x" };
+  if (command === "screensaver" || command === "edav --idle") return { lines: [echo, out(ctx.text.screensaver)], screensaver: true };
   if (command === "velkommen") return { lines: [echo, out(ctx.text.velkommen)], hiddenTrack: "velkommen" };
   if (["projects", "services", "contact", "music"].includes(command)) {
     return { lines: [echo, out(format(ctx.text.opening, { app: command }))], open: resolveApp(command)! };

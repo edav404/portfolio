@@ -13,7 +13,7 @@ export type OsShellText = Resolved<Ui["os"]>;
 
 /** Subconjunto del copy `ui.os` que viaja al cliente. */
 export type OsCopy = Pick<OsShellText, "heading" | "apps" | "desktop" | "window" | "steps" | "start" | "taskbar" | "contextMenu" | "shortcuts" | "announce" | "project" | "pocket" | "noscript" | "fallback"
-  | "gallery" | "errors" | "settings" | "boot" | "clippy" | "aboutApp" | "servicesApp" | "contactApp" | "terminal" | "mines" | "easterEgg"> & {
+  | "gallery" | "errors" | "settings" | "boot" | "clippy" | "aboutApp" | "servicesApp" | "contactApp" | "terminal" | "mines" | "easterEgg" | "screensaver"> & {
   /** Textos del reproductor y del formulario (secciones `music` y `contactForm`, resueltas en el servidor). */
   music: MusicCopy;
   contactForm: ContactFormCopy;

@@ -19,6 +19,7 @@ import { createAudio } from "./audio";
 import { BalloonSuppressedContext } from "./balloon";
 import { Boot } from "./boot";
 import { Session } from "./session";
+import { ScreensaverHost } from "./screensaver-host";
 import { iconKeyFor } from "./app-meta";
 import { captureActivator, createActivatorStore, focusElement, isUsableElement, resolveReturnTarget, type Activator } from "./focus-manager";
 import { DesktopSurface } from "./desktop-surface";
@@ -71,6 +72,7 @@ export default function OsShell({ locale, copy, welcome, projects, knownSlugs, h
   const [audio] = useState(createAudio);
   const [sessionRequest, setSessionRequest] = useState(0);
   const [sessionVisible, setSessionVisible] = useState(false);
+  const [screensaverRequest, setScreensaverRequest] = useState(0);
   const [hiddenTrack, setHiddenTrack] = useState(false);
   useEffect(() => { audio.setEnabled(prefs.sound); }, [audio, prefs.sound]);
   useEffect(() => () => audio.dispose(), [audio]);
@@ -253,7 +255,7 @@ export default function OsShell({ locale, copy, welcome, projects, knownSlugs, h
 
   const onPref = useCallback((patch: Partial<Prefs>) => {
     prefsStore.set(patch);
-    const key = "shortcuts" in patch ? (patch.shortcuts ? "shortcutsOn" : "shortcutsOff") : "sound" in patch ? (patch.sound ? "soundOn" : "soundOff") : "screenEffect" in patch ? (patch.screenEffect ? "effectOn" : "effectOff") : "assistant" in patch ? (patch.assistant === "none" ? "assistantHidden" : "assistantShown") : null;
+    const key = "shortcuts" in patch ? (patch.shortcuts ? "shortcutsOn" : "shortcutsOff") : "sound" in patch ? (patch.sound ? "soundOn" : "soundOff") : "screenEffect" in patch ? (patch.screenEffect ? "effectOn" : "effectOff") : patch.screensaver !== undefined ? (patch.screensaver === "none" ? "screensaverOff" : "screensaverOn") : "assistant" in patch ? (patch.assistant === "none" ? "assistantHidden" : "assistantShown") : null;
     if (key) setAnnouncement(copy.announce[key]);
     else if (patch.assistantCorner) setAnnouncement(format(copy.announce.assistantCorner, { corner: cornerLabel(patch.assistantCorner, copy.settings) }));
   }, [prefsStore, copy, setAnnouncement]);
@@ -277,6 +279,7 @@ export default function OsShell({ locale, copy, welcome, projects, knownSlugs, h
       focusDesktop() { document.getElementById("os-desktop")?.focus({ preventScroll: true }); },
       openSettings() { actions.open("settings"); },
       switchUser() { setSessionRequest((current) => current + 1); },
+      startScreensaver() { setScreensaverRequest((current) => current + 1); },
       setPref: onPref,
     };
   }, [act, ref, pending, actions, copy, onPref]);
@@ -314,6 +317,7 @@ export default function OsShell({ locale, copy, welcome, projects, knownSlugs, h
             <div id="os-session-area">
               <Session deepLink={routeSlug !== null} request={sessionRequest} onEnter={playBoot} onVisibilityChange={setSessionVisible}/>
             </div>
+            <ScreensaverHost prefs={prefs} copy={copy.screensaver} blocked={sessionVisible} request={screensaverRequest}/>
             <AnnouncerRegion announcer={announcer}/>
           </div>
         </GuardContext.Provider>
