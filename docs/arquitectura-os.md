@@ -114,7 +114,7 @@ export function OsLayoutView({ locale, children }) {
 
 | Momento | Comportamiento |
 |---|---|
-| Hasta O9 | `PortfolioExperience` y `desktop-shell.tsx` siguen funcionando. El SO nuevo se construye al lado en `components/os/`, sin tocarlos. |
+| Hasta O9 | `PortfolioExperience` y `desktop-shell.tsx` siguen funcionando. El SO nuevo se construye al lado en `components/os/`, sin tocarlos. **Hecho: O9 los retiró (§13, «Corte O9»).** |
 | O9, cambio de contrato (último paso, tras Pocket y QA) | `DesktopLaunchButton` pasa a `<Link href={href("os", locale)} prefetch={false}>` con precarga **por intención** (`onPointerEnter`/`onFocus` → `router.prefetch`). El enlace de `components/footer.tsx:24` apunta a `href("os", locale)`. `PortfolioExperience`, `loadDesktop`, el `createPortal` y `html[data-os-open]` se eliminan. `HomeView` deja de resolver `os` (≈2,6 KB gz menos en `/`). |
 | O9, `?view=retro` | `next.config.ts` `redirects()` con `has: [{ type: "query", key: "view", value: "retro" }]`, **307** (`permanent: false`) de `/` a `/os/` y de `/en/` a `/en/os/`. Sin `proxy.ts` (D3). No hay `RetroRedirect` cliente. |
 
@@ -631,9 +631,34 @@ Verificación del pulido: `npm run check` (2045 pruebas), `e2e:os` 1644 correcta
 
 **Pendientes del corte**
 1. **Prueba por el borde real (§7 O12)**: calentamiento HTML primero y RSC primero, `Vary` respetado por Cloudflare, `Content-Type` correcto, `_rsc` y redirecciones con query, y **purga** por URL y por etiqueta que renueve ambas variantes. Sin ella no hay corte.
-2. **O9**: enlazar la portada y el pie al SO con `prefetch={false}` y repetir la medición de prefetch; retirar `app/desktop.css` y el overlay (RetroClippy comparte hoja de sprites con ambos hasta entonces).
+2. ~~**O9**~~ **Hecho** (ver «Corte O9» más abajo). Queda repetir la medición de prefetch en producción tras el borde.
 3. **Navegadores y AT no cubiertos por CDP**: lector de pantalla (NVDA/JAWS/VoiceOver/TalkBack), WebKit y Firefox (`fill="var()"` en SVG, `inert`, `:focus-visible`), gesto Atrás físico, atajos `Alt+Shift+…` con teclados reales y táctil real (teclado virtual al enfocar el primer campo de Contacto, D11).
 4. **D8**: CLS de 0,026-0,037 sin fuente identificada (sospecha: mascota/globo o reloj tras hidratar).
 5. **CI**: el job `os-e2e` no se ha ejecutado en un runner real.
 6. **Producción**: CSP en Report-Only, cabeceras de Cloudflare/Coolify y credenciales reales de Last.fm/SMTP.
 7. Si se vuelve a añadir un proyecto, ejecutar `node scripts/make-thumbs.mjs` (necesita `sharp`, que Next instala como dependencia opcional; no es dependencia directa).
+
+### Corte O9 (hecho; sin commit, lo hace el integrador)
+
+La portada ya no contiene el escritorio antiguo: solo enlaza a EDAV OS.
+
+**Cambios**
+- Portada (`components/views/home.tsx`): enlace real `<Link href={href("os", locale)} prefetch={false}>` con el texto `ui.common.openOs` en la ventana del hero (clase `.experience-switch`, 405x55 px, visible sin JS). Pie (`components/footer.tsx`): `<Link href={href("os", locale)} prefetch={false}>` con `ui.footer.desktopMode` («Modo escritorio (EDAV OS)»). `HomeView` ya no resuelve `ui.os` ni proyecta proyectos para el overlay.
+- Borrados: `components/portfolio-experience.tsx`, `components/desktop/{desktop-shell,crt-overlay,desktop-icons,services-wizard,terminal-app}.tsx`, `app/desktop.css`, `app/styles/theme-xp.css` (solo lo importaba `desktop.css`; el SO lleva sus tokens `--xp-*` bajo `.os-root` en `os.css`). `html[data-os-open]`, `.os-loading`, `.desktop-icons` y el `?view=retro` del cliente desaparecen. Se conserva `components/desktop/RetroClippy.tsx` (lo carga `components/os/assistant.tsx`).
+- Copy: `ui.osShell` se renombra `ui.os` y el `os` antiguo se borra (el bloque `welcome` que usa el SO pasa a `ui.os.welcome`; `loading`, `open`, `explorer`, `wizard`, `terminal`, `about`, `contact`, etc. del overlay desaparecen). `ui.common.openOs` es la etiqueta del enlace. Ajustados `components/views/os.tsx`, `components/os/types.ts`, `lib/os/shortcuts.ts` y `i18n-boundaries.test.ts`.
+- Tokens retirados de `tokens.css`: escala `--z-os-*` de `:root` (la del SO vive bajo `.os-root`), `--text-os-*`, `--font-ui-98/-retro`, `--font-display-narrow/-narrow/-black/-arial`, `--c-boot-*`, `--c-chrome-light/-shadow`, `--c-balloon`, `--c-desktop-teal`, `--drop-icon`. Se mantienen `--switch-*` (los usa el enlace de la portada).
+- Redirect: `lib/redirects.ts` exporta `osRedirects`; `next.config.ts` devuelve `[...osRedirects, ...wordpressRedirects]`. `/` y `/en/` con `has: [{ type: "query", key: "view", value: "retro" }]` responden **307** con `Location: /os/?view=retro` y `/en/os/?view=retro`; Next reenvía el resto de la query (`/?view=retro&utm=x` → `/os/?view=retro&utm=x`). Sin barra final (`/en?view=retro`) hay antes el 308 de Next a `/en/`. La portada sin `view=retro` sigue en 200. Pruebas: `tests/unit/redirects.test.ts` y el bloque 8 de `scripts/smoke-routes.mjs` (el rastreo EN excluye `/en/os/`, que cubre el bloque 7).
+- `llms.txt` y sitemap sin cambios: el SO sigue `noindex` y fuera del sitemap. El snapshot de rutas es idéntico (`tests/fixtures/routes-baseline.json` sin diferencias); los cambios van en `arquitectura-rutas.md` §10.
+
+**Cifras (Edge headless por CDP, 1440x900, caché desactivada, scroll completo; antes = HEAD 61400b5, después = corte)**
+
+| Medida | `/` antes | `/` después | `/en/` antes | `/en/` después |
+|---|---|---|---|---|
+| JS transferido (n chunks) | 167,7 KB (11) | 160,6 KB (10) | 167,7 KB (11) | 160,6 KB (10) |
+| CSS transferido | 12,4 KB | 12,0 KB | 12,4 KB | 12,0 KB |
+| Documento HTML (transf.) | 21,9 KB | 18,0 KB | 20,9 KB | 17,3 KB |
+| Peticiones a `/os` o `?view=retro` | 0 | 0 | 0 | 0 |
+
+El HTML de `/` baja 3,9 KB (el payload del overlay: `ui.os` y los proyectos proyectados). Ninguna petición a `/os` durante la carga y el scroll (los 27 `_rsc` son prefetch de rutas públicas); el enlace lleva `prefetch={false}`.
+
+**Verificación**: `npm run check` (1791 pruebas, 0 avisos), `npm run build`, `npm run smoke` (standalone, PORT=3111), `npm run e2e:os` 1644/0, `npm run e2e:pocket` 78/78, axe (wcag2a/aa, 21a/aa, 22aa, best-practice) 0 violaciones en `/` y `/en/`, y navegador: portada, clic en el enlace, `/os/` (`/en/os/`) con `.os-root`, Atrás vuelve a la portada.

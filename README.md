@@ -7,11 +7,15 @@ Portafolio profesional experimental de Emmanuel Dávila, construido con Next.js 
 - Secuencia de arranque BIOS opcional.
 - Escritorio responsive con iconos, menú Inicio y barra de tareas.
 - Gestor de ventanas con foco, arrastre, minimizar, maximizar y cerrar.
-- Portada web accesible con contenido real; EDAV Desktop 98 se abre bajo demanda.
+- Portada web accesible con contenido real; EDAV OS vive en `/os/` (`/en/os/`) y la portada solo lo enlaza, sin cargar nada de él. `/?view=retro` redirige (307) a `/os/?view=retro`.
 - Explorador de proyectos, terminal funcional y asistente de servicios.
 - ED Assistant animado, arrastrable y contextual para formularios, terminal y errores 404.
-- Reproductor conectado a Last.fm, notificaciones, sonido opcional y shader CRT WebGL.
+- Reproductor conectado a Last.fm, notificaciones, sonido opcional y efecto CRT opcional en CSS.
 - Adaptación móvil como launcher, accesibilidad por teclado y reducción de movimiento.
+
+Al entrar a EDAV OS puedes usar un nombre local o continuar como invitado. El menú Inicio permite cambiar de usuario. La tarjeta de primeros pasos es opcional y recuerda si ya se cerró. En Propiedades puedes elegir entre diez agentes, regular el CRT y activar o silenciar sonido y voz. Buscaminas está disponible desde el escritorio y guarda los récords en el dispositivo.
+
+El motor de asistentes usa [Clippy.js](https://github.com/pithings/clippy). Consulta el [aviso de licencia y créditos](public/licenses/clippyjs.txt).
 
 ## Desarrollo local
 

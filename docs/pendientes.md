@@ -15,7 +15,7 @@ Severidad: 🔴 crítico · 🟠 importante · 🟡 menor. Los IDs remiten al an
 | 4 | framer-motion | Se elimina; arrastre propio con Pointer Events (más alternativa sin arrastre, WCAG 2.5.7) |
 | 5 | Años de experiencia | Contar desde 2020 (Dávila & Trujillo Abogados); preferir "desde 2020" a una cifra |
 | 6 | Posicionamiento | "Desarrollador Full Stack y de automatización" en todo el sitio (sustituye "diseño web") |
-| 7 | Mascota | Clippy por defecto; descartable y el descarte persiste; sonidos apagados |
+| 7 | Asistente | Clippy por defecto, diez agentes elegibles y descarte persistente. El sonido empieza activo en perfiles nuevos. |
 | 9 | "Diseño web y UX/UI" | Se mantiene como uno de los servicios; no es el posicionamiento |
 | 10 | Cifras de `content/profile.ts` | Derivarlas de `content/` (p. ej. nº de proyectos de cliente) en la Fase 3 |
 | 8 | MCP | Context7 y Firecrawl solo cuando sea estrictamente necesario (consumo de créditos). Perplexity no instalado |
@@ -75,17 +75,28 @@ Implementada en la rama `fase/3-arquitectura-i18n` (diseño y resultados en `doc
 
 ## Fase 4 — SO con ventanas
 
-- [ ] 🟠 ARQ-03 Dividir `desktop-shell.tsx`; `lib/os/window-reducer.ts` puro
-- [ ] 🟠 ARQ-04 / UX-04 URL ↔ ventana (`/os/proyectos/<slug>/`), proyectos como ventana
-- [ ] 🟠 UI-01 Cromo XP Luna real (hoy es Windows 98)
-- [ ] 🟠 A11Y-01 / A11Y-02 / UX-08 Ventanas `dialog` no modal, Menu Button, `toolbar`, foco al abrir y al cerrar, Escape
-- [ ] 🟠 A11Y-06 Contenido tabulable detrás del boot y del selector
-- [ ] 🟠 PERF-07 Arrastre sin re-renderizar el escritorio
-- [ ] 🟠 UI-04 Escala de z-index · UI-05 rejilla móvil · UX-05 modo "XP Pocket"
-- [ ] 🟡 A11Y-14 Alternativa al arrastre (mover/restablecer) · A11Y-11 / A11Y-12 / A11Y-15
-- [ ] 🟡 UI-07 controles falsos · UI-09 / PERF-08 CRT desactivado por defecto · UI-10 iconos · UI-11 logo · UI-13 audio
-- [ ] 🟡 COD-07 / COD-08 / COD-09 / PERF-09 límites server/client, `template.tsx`
-- [ ] 🟡 UX-11 Descubribilidad · galería única con filtros y badges de crédito (lmilo con enlace, jdicans sin enlace)
+Implementada en la rama `fase/4-os-ventanas` (diseño en `docs/arquitectura-os.md`, QA en `docs/qa-os.md`). Corte O9 hecho: la portada solo enlaza a `/os/` (`/en/os/`) y `/?view=retro` redirige con 307. Pendiente de la fase: la prueba por el borde real (Cloudflare/Coolify, purga) y lo que sigue en «Pendientes del usuario».
+
+- [x] 🟠 ARQ-03 Dividir `desktop-shell.tsx`; `lib/os/window-reducer.ts` puro
+- [x] 🟠 ARQ-04 / UX-04 URL ↔ ventana (`/os/proyectos/<slug>/`), proyectos como ventana
+- [x] 🟠 UI-01 Cromo XP Luna real (hoy es Windows 98)
+- [x] 🟠 A11Y-01 / A11Y-02 / UX-08 Ventanas `dialog` no modal, Menu Button, `toolbar`, foco al abrir y al cerrar, Escape
+- [x] 🟠 A11Y-06 Contenido tabulable detrás del boot y del selector
+- [x] 🟠 PERF-07 Arrastre sin re-renderizar el escritorio
+- [x] 🟠 UI-04 Escala de z-index · UI-05 rejilla móvil · UX-05 modo "XP Pocket"
+- [x] 🟡 A11Y-14 Alternativa al arrastre (mover/restablecer) · A11Y-11 / A11Y-12 / A11Y-15
+- [x] 🟡 UI-07 controles falsos · UI-09 / PERF-08 CRT desactivado por defecto · UI-10 iconos · UI-11 logo · UI-13 audio
+- [x] 🟡 COD-07 / COD-08 / COD-09 / PERF-09 límites server/client, `template.tsx`
+- [x] 🟡 UX-11 Descubribilidad · galería única con filtros y badges de crédito (lmilo con enlace, jdicans sin enlace)
+
+### Pendientes del usuario (Fase 4)
+
+- [ ] Revisión visual del SO en navegador real (escritorio y Pocket, ES y EN) y de la portada con el nuevo enlace «Abrir EDAV OS»
+- [ ] Decisión Q6: ¿se publican en el SO los 4 proyectos sin portada? (por defecto, solo los 13)
+- [ ] Decisión Q16: ¿el gesto Atrás del sistema en Pocket debe recorrer también las apps locales? (por defecto, no)
+- [ ] Decisión Q17: ¿el redirect de `?view=retro` debe dejar un destino limpio en vez de `/os/?view=retro`? Y cuándo pasar de 307 a 308
+- [ ] 17 proyectos: añadir portada a los 4 que no la tienen (y `node scripts/make-thumbs.mjs` al añadir cualquiera)
+- [ ] Prueba por el borde real (Cloudflare/Coolify: `Vary`, purga por URL y etiqueta), lector de pantalla, WebKit/Firefox, gesto Atrás físico y táctil real (ver `docs/arquitectura-os.md` §13)
 
 ## Fase 5 — Selector y `/classic`
 
@@ -97,12 +108,12 @@ Implementada en la rama `fase/3-arquitectura-i18n` (diseño y resultados en `doc
 
 ## Fase 6 — Mascotas
 
-- [ ] 🟠 MAS-01 Reemplazar el Clippy actual por sprites de `clippyjs` (JSON + WebP, solo el agente elegido)
+- [x] 🟠 MAS-01 Usar los sprites, animaciones y sonidos de `clippyjs`. Cargar bajo demanda solo el agente elegido.
 - [ ] 🟠 MAS-02 Textos bilingües · MAS-03 descarte persistente · MAS-04 live region moderada
 - [ ] 🟠 UI-06 / A11Y-17 La mascota no tapa contenido ni el foco · MAS-07 z-index
 - [ ] 🟡 MAS-06 Mover con teclado y sin arrastre · MAS-08 bus de eventos de ventanas · MAS-10
 - [ ] 🟡 A11Y-07 Globo y notificaciones · búsqueda estilo Rover (ES/EN) · guion para reclutadores
-- [ ] 🟠 MAS-11 Mitigaciones legales: crédito, sin marcas en SEO, interruptor de retirada, mascota propia de respaldo. Bonzi descartado
+- [ ] 🟠 MAS-11 Confirmar condiciones de publicación de los recursos de los agentes. El aviso del repositorio distingue el código MIT de los recursos de terceros. Los diez agentes están disponibles en la versión local.
 - [ ] 🟡 Confirmar plazo de respuesta "menos de 24 h" del guion
 
 ## Fase 7 — Pulido rendimiento / accesibilidad / SEO

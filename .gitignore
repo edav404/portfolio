@@ -23,3 +23,7 @@ coverage/
 # content/ solo versiona el código de contenido; cualquier otro archivo (artifacts, PDFs, notas) es privado
 /content/*
 !/content/*.ts
+
+# Logs de navegadores headless (E2E)
+debug.log
+*.log
