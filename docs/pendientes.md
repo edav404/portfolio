@@ -98,13 +98,29 @@ Implementada en la rama `fase/4-os-ventanas` (diseño en `docs/arquitectura-os.m
 - [ ] 17 proyectos: añadir portada a los 4 que no la tienen (y `node scripts/make-thumbs.mjs` al añadir cualquiera)
 - [ ] Prueba por el borde real (Cloudflare/Coolify: `Vary`, purga por URL y etiqueta), lector de pantalla, WebKit/Firefox, gesto Atrás físico y táctil real (ver `docs/arquitectura-os.md` §13)
 
-## Fase 5 — Selector y `/classic`
+## Fase 5 — Dos modos: web y escritorio
 
-- [ ] 🟠 UX-03 Selector estilo XP como overlay; elección en cookie (solo preferencia)
-- [ ] 🟠 UI-03 `/classic` Y2K/web 2000s limpia (anexo 02)
-- [ ] 🟠 `/os` con `noindex` justificado; páginas públicas indexables
-- [ ] 🟡 A11Y-16 Preferencia leída · UX-06 botón flotante · UX-09 nombre en la cabecera
-- [ ] 🟡 CNT-04 Servicios con URL propia
+Implementada en la rama `fase/5-dos-modos` a partir de `AUDITORIA-2026-12-04.md` (decisiones: reclutador primero, web limpia con guiños Y2K, interruptor siempre visible). **Se abandona la ruta `/classic` (M3):** el sitio público *es* el modo web y todo el XP vive en `/os/`.
+
+- [x] 🔴 C1 Contacto por POST nativo sin JS (303 localizado, multipart, validación nativa) · mismo envío en la web y en el SO
+- [x] 🟠 I1 / I2 Un solo lenguaje visual en la web (tokens limpios, `Panel`; CSS de la web fuera de `/os`) y marca «edav»
+- [x] 🟠 I3 / UX-03 / A11Y-16 Interruptor simétrico web ↔ escritorio a la página equivalente, preferencia en la cookie `edav_mode`
+- [x] 🟠 I4 Portada para reclutador: productos propios, clientes, experiencia; servicios en segundo plano
+- [x] 🟠 I5 Vaulto, Encorely, Motila y el bot publicados con portada provisional de marca (17 proyectos)
+- [x] 🟠 I6 Imagen social `public/og/default-{es,en}.png` (`scripts/make-og.mjs`)
+- [x] 🟠 I7 CSP en enforcement (ver Fase 2) · I8 Fase 4 cerrada en commits por bloque
+- [x] 🟠 `/os` con `noindex`; páginas públicas indexables
+- [x] 🟡 M1 FAQ de plantilla eliminada · M4 / M5 / M6 icono de ayuda, `debug.log`, README
+- [x] 🟡 Protector de pantalla «edav rebotando» en `/os` (5 min, configurable, comando `screensaver`)
+- [ ] 🟡 CNT-04 Servicios con URL propia (sin cambios en esta fase)
+
+### Pendientes del usuario (Fase 5)
+
+- [ ] Aprobar los textos ES/EN de `docs/textos-fase5.md`
+- [ ] Capturas reales para las 4 portadas provisionales (Vaulto, Encorely, Motila, bot). Hoy el SVG muestra el rótulo en inglés («MOBILE APP») también en ES
+- [ ] Confirmar que Motila y el bot de recordatorios deben quedar publicados (Vaulto y Encorely ya estaban decididos)
+- [ ] En producción: comprobar que Cloudflare/Coolify no inyectan scripts que la CSP bloquearía
+- [ ] Revisión visual en navegador real de la portada nueva, el interruptor y el protector
 
 ## Fase 6 — Mascotas
 
