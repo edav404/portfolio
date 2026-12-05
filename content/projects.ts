@@ -25,6 +25,32 @@ export type Credit = {
   minor?: boolean;
 };
 
+/**
+ * Contenido ampliado de un caso de estudio (opcional). Lo redacta el autor tras la entrevista
+ * (docs/entrevista-casos.md): sin `caseStudy` el proyecto se ve exactamente como siempre.
+ */
+export type CaseStudyContent = {
+  problem: L;
+  role: L;
+  decisions: { title: L; body: L }[];
+  /** Stack y arquitectura, en texto libre. */
+  stack: L;
+  results: { label: L; value?: L; note?: L }[];
+  learnings: L;
+  gallery: { src: string; alt: L; caption?: L }[];
+};
+
+/** Versión del caso ya resuelta a un idioma (serializable: la usan la vista web y las ventanas de /os). */
+export type LocalizedCaseStudy = {
+  problem: string;
+  role: string;
+  decisions: { title: string; body: string }[];
+  stack: string;
+  results: { label: string; value?: string; note?: string }[];
+  learnings: string;
+  gallery: { src: string; alt: string; caption?: string }[];
+};
+
 export type Project = {
   slug: string;
   /** Nombre propio (string) o título descriptivo traducible (L). */
@@ -50,6 +76,8 @@ export type Project = {
   /** Repositorio o demo públicos (ninguno de los personales es público aún). */
   links?: { label: L; href: string }[];
   featured?: boolean;
+  /** Caso de estudio ampliado; ausente hasta tener el contenido real. */
+  caseStudy?: CaseStudyContent;
 };
 
 const category = {
@@ -532,6 +560,33 @@ export const ownershipLabels: Record<Ownership, L> = projectOwnershipLabels;
 
 export function projectTitle(project: Pick<Project, "title">, locale: Locale): string {
   return typeof project.title === "string" ? project.title : project.title[locale];
+}
+
+/** Contenido ampliado del caso, o `undefined` si el proyecto no lo tiene. */
+export function caseStudyOf(project: Pick<Project, "caseStudy"> | string): CaseStudyContent | undefined {
+  if (typeof project === "string") return getProject(project)?.caseStudy;
+  return project.caseStudy;
+}
+
+export function hasCaseStudy(project: Pick<Project, "caseStudy"> | string): boolean {
+  return caseStudyOf(project) !== undefined;
+}
+
+/** Resuelve el caso a un idioma; omite `value`/`note`/`caption` ausentes. */
+export function localizeCaseStudy(content: CaseStudyContent, locale: Locale): LocalizedCaseStudy {
+  return {
+    problem: content.problem[locale],
+    role: content.role[locale],
+    decisions: content.decisions.map((item) => ({ title: item.title[locale], body: item.body[locale] })),
+    stack: content.stack[locale],
+    results: content.results.map((item) => ({
+      label: item.label[locale],
+      ...(item.value ? { value: item.value[locale] } : {}),
+      ...(item.note ? { note: item.note[locale] } : {}),
+    })),
+    learnings: content.learnings[locale],
+    gallery: content.gallery.map((item) => ({ src: item.src, alt: item.alt[locale], ...(item.caption ? { caption: item.caption[locale] } : {}) })),
+  };
 }
 
 export function getProject(slug: string) {

@@ -1,7 +1,9 @@
 "use client";
 
+import Image from "next/image";
 import { useContext, useEffect, useRef } from "react";
 import { format } from "@/content/format";
+import type { LocalizedCaseStudy } from "@/content/projects";
 import { OsDetailsContext, useOsStatic } from "../os-context";
 import styles from "./apps.module.css";
 
@@ -19,6 +21,8 @@ export type ProjectDetailData = {
   services: string[];
   technologies: string[];
   links: { href: string; label: string }[];
+  /** Caso de estudio ampliado, ya en el idioma de la ventana; ausente en proyectos sin `caseStudy`. */
+  caseStudy?: LocalizedCaseStudy;
 };
 
 /**
@@ -69,6 +73,7 @@ export function ProjectDetailBody({ data }: { data: ProjectDetailData }) {
         <h3 className={styles.heading}>{labels.technologies}</h3>
         <ul className={styles.chips}>{data.technologies.map((tech) => <li key={tech} className={styles.chip}>{tech}</li>)}</ul>
       </section>
+      {data.caseStudy ? <CaseStudyBody data={data.caseStudy}/> : null}
       {data.links.length > 0 ? (
         <section className={styles.section}>
           <h3 className={styles.heading}>{labels.links}</h3>
@@ -77,6 +82,42 @@ export function ProjectDetailBody({ data }: { data: ProjectDetailData }) {
               <li key={link.href}>
                 <a className={styles.link} href={link.href} target="_blank" rel="noopener noreferrer" aria-label={format(labels.externalLink, { label: link.label })}>{link.label}</a>
               </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+    </>
+  );
+}
+
+/** Caso de estudio ampliado dentro de la ventana: secciones con encabezado (sin índice de anclas, que cambiaría la URL). */
+function CaseStudyBody({ data }: { data: LocalizedCaseStudy }) {
+  const { copy } = useOsStatic();
+  const labels = copy.project;
+  return (
+    <>
+      {data.problem ? <section className={styles.section}><h3 className={styles.heading}>{labels.caseProblem}</h3><p className={styles.text}>{data.problem}</p></section> : null}
+      {data.role ? <section className={styles.section}><h3 className={styles.heading}>{labels.caseRole}</h3><p className={styles.text}>{data.role}</p></section> : null}
+      {data.decisions.length > 0 ? (
+        <section className={styles.section}>
+          <h3 className={styles.heading}>{labels.caseDecisions}</h3>
+          <ol className={styles.list}>{data.decisions.map((item) => <li key={item.title}><strong>{item.title}</strong><p className={styles.text}>{item.body}</p></li>)}</ol>
+        </section>
+      ) : null}
+      {data.stack ? <section className={styles.section}><h3 className={styles.heading}>{labels.caseStack}</h3><p className={styles.text}>{data.stack}</p></section> : null}
+      {data.results.length > 0 ? (
+        <section className={styles.section}>
+          <h3 className={styles.heading}>{labels.caseResults}</h3>
+          <ul className={styles.list}>{data.results.map((item) => <li key={item.label}>{item.value ? <strong>{item.value} </strong> : null}{item.label}{item.note ? <span className={styles.muted}> — {item.note}</span> : null}</li>)}</ul>
+        </section>
+      ) : null}
+      {data.learnings ? <section className={styles.section}><h3 className={styles.heading}>{labels.caseLearnings}</h3><p className={styles.text}>{data.learnings}</p></section> : null}
+      {data.gallery.length > 0 ? (
+        <section className={styles.section}>
+          <h3 className={styles.heading}>{labels.caseGallery}</h3>
+          <ul className={styles.shots}>
+            {data.gallery.map((item) => (
+              <li key={item.src}><figure className={styles.shot}><Image className={styles.cover} src={item.src} alt={item.alt} width={640} height={400} sizes="(max-width: 768px) 100vw, 640px"/>{item.caption ? <figcaption className={styles.muted}>{item.caption}</figcaption> : null}</figure></li>
             ))}
           </ul>
         </section>

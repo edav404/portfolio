@@ -1,5 +1,5 @@
 import type { ProjectDetailData } from "@/components/os/apps/project-detail";
-import { getOsProject } from "@/content/projects";
+import { getOsProject, localizeCaseStudy } from "@/content/projects";
 import type { Locale } from "@/content/types";
 
 /**
@@ -20,5 +20,6 @@ export function osProjectDetail(slug: string, locale: Locale): ProjectDetailData
     services: [...project.services[locale]],
     technologies: [...project.technologies],
     links: (project.links ?? []).map((link) => ({ href: link.href, label: link.label[locale] })),
+    ...(project.caseStudy ? { caseStudy: localizeCaseStudy(project.caseStudy, locale) } : {}),
   };
 }
