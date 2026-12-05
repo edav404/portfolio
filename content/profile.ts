@@ -10,8 +10,8 @@ export const profile = {
     en: "Full-Stack & Automation Developer",
   } satisfies L,
   tagline: {
-    es: "Soy desarrollador web en Medellín. Creo sitios y productos a la medida y automatizo procesos para reducir el trabajo repetitivo.",
-    en: "I'm a web developer based in Medellín, Colombia. I build custom websites and digital products and automate repetitive business processes.",
+    es: "Soy Emmanuel, desarrollador web en Medellín. Construyo sitios y productos a la medida y automatizo lo repetitivo.",
+    en: "I'm Emmanuel, a web developer in Medellín, Colombia. I build custom websites and products and automate the repetitive stuff.",
   } satisfies L,
   /** Meta description por defecto (140–160 caracteres). */
   seoDescription: {
@@ -60,8 +60,8 @@ export const profile = {
     ],
   } satisfies L<string[]>,
   availability: {
-    es: "Disponible para proyectos freelance y nuevas oportunidades",
-    en: "Open to freelance projects and new opportunities",
+    es: "Abierto a oportunidades laborales y proyectos freelance",
+    en: "Open to job opportunities and freelance projects",
   } satisfies L,
   contact: {
     whatsapp: "https://wa.me/573053959008",

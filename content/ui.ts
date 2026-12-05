@@ -58,7 +58,7 @@ export const ui = {
   /** Textos solo para tecnologías de asistencia (aria-label, sr-only). */
   a11y: {
     skipToContent: { es: "Saltar al contenido", en: "Skip to content" },
-    homeLink: { es: "EDAV OS, inicio", en: "EDAV OS, home" },
+    homeLink: { es: "Emmanuel Dávila, inicio", en: "Emmanuel Dávila, home" },
     openMenu: { es: "Abrir menú", en: "Open menu" },
     closeMenu: { es: "Cerrar menú", en: "Close menu" },
     mainNav: { es: "Navegación principal", en: "Main navigation" },
@@ -78,8 +78,8 @@ export const ui = {
     now: { es: "Ahora", en: "Now" },
     contact: { es: "Contacto", en: "Contact" },
     cv: { es: "CV", en: "CV" },
-    startProject: { es: "Iniciar proyecto", en: "Start a project" },
-    brandName: { es: "EDAV OS", en: "EDAV OS" },
+    startProject: { es: "Escríbeme", en: "Get in touch" },
+    brandName: { es: "edav", en: "edav" },
     brandTagline: { es: "Full Stack · automatización", en: "Full Stack · automation" },
   },
 
@@ -94,7 +94,7 @@ export const ui = {
   },
 
   footer: {
-    eyebrow: { es: "EDAV OS · ONLINE", en: "EDAV OS · ONLINE" },
+    eyebrow: { es: "edav · Medellín", en: "edav · Medellín" },
     contactKit: { es: "Contacto directo y CV", en: "Direct contact and CV" },
     desktopMode: { es: "Modo escritorio (EDAV OS)", en: "Desktop mode (EDAV OS)" },
     lastfm: { es: "Last.fm", en: "Last.fm" },
@@ -118,7 +118,6 @@ export const ui = {
     nextStep: { es: "Siguiente paso", en: "Next step" },
     writeMe: { es: "Escríbeme", en: "Write to me" },
     tldr: { es: "TL;DR", en: "TL;DR" },
-    faq: { es: "Preguntas frecuentes", en: "Frequently asked questions" },
     since: { es: "Desde {year}", en: "Since {year}" },
     present: { es: "actualidad", en: "present" },
     /** Enlace de la portada al escritorio `/os/`. */
@@ -146,14 +145,6 @@ export const ui = {
     approachValue: {
       es: "Responsive, accesibilidad, rendimiento y facilidad de edición",
       en: "Responsive design, accessibility, performance and ease of editing",
-    },
-    faqTitle: { es: "Sobre este proyecto", en: "About this project" },
-    faqWhat: { es: "¿Qué se hizo en el proyecto {title}?", en: "What was done in the {title} project?" },
-    faqTech: { es: "¿Qué tecnologías se utilizaron en {title}?", en: "Which technologies were used in {title}?" },
-    faqSimilar: { es: "¿Emmanuel desarrolla proyectos similares?", en: "Does Emmanuel build similar projects?" },
-    faqSimilarAnswer: {
-      es: "Sí. Cada solución se adapta al negocio, la identidad, el contenido y los objetivos concretos del proyecto.",
-      en: "Yes. Each solution is tailored to the business, its identity, its content and the project's specific goals.",
     },
     similarCta: { es: "Quiero un proyecto similar", en: "I want a similar project" },
     nextTitle: { es: "Tu proyecto podría ser el próximo caso.", en: "Your project could be the next case study." },
@@ -270,7 +261,7 @@ export const ui = {
         en: "I'm {name}, {role}. I build websites, online stores and digital products, and automate processes to cut repetitive work.",
       },
       exploreWork: { es: "Explorar mi trabajo", en: "Explore my work" },
-      startProject: { es: "Iniciar proyecto", en: "Start a project" },
+      startProject: { es: "Escríbeme", en: "Get in touch" },
       projectsCount: { es: "{count} proyectos", en: "{count} projects" },
     },
     /** `h1` permanente del escritorio (visualmente oculto). */

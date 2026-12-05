@@ -1,13 +1,16 @@
-# EDAV Desktop 98
+# edav · portafolio de Emmanuel Dávila
 
-Portafolio profesional experimental de Emmanuel Dávila, construido con Next.js 16 y TypeScript, desplegado como contenedor Docker en Coolify (`edav.com.co`). La portada funciona como un sistema operativo retro interactivo inspirado en Windows 98/XP y la estética Y2K.
+Portafolio profesional de Emmanuel Dávila, construido con Next.js 16 y TypeScript, desplegado como contenedor Docker en Coolify (`edav.com.co`). Tiene dos modos con el mismo contenido (`content/`, bilingüe ES/EN):
 
-## Experiencia principal
+- **Web** (`/`, `/en/`): el sitio normal, pensado para leerse rápido, con portada, proyectos, servicios, blog y contacto.
+- **Escritorio EDAV OS** (`/os/`, `/en/os/`): una versión interactiva con estética retro tipo Windows XP/Y2K, opcional.
+
+## EDAV OS (modo escritorio)
 
 - Secuencia de arranque BIOS opcional.
 - Escritorio responsive con iconos, menú Inicio y barra de tareas.
 - Gestor de ventanas con foco, arrastre, minimizar, maximizar y cerrar.
-- Portada web accesible con contenido real; EDAV OS vive en `/os/` (`/en/os/`) y la portada solo lo enlaza, sin cargar nada de él. `/?view=retro` redirige (307) a `/os/?view=retro`.
+- La web enlaza al escritorio pero no carga nada de él. `/?view=retro` redirige (307) a `/os/?view=retro`.
 - Explorador de proyectos, terminal funcional y asistente de servicios.
 - ED Assistant animado, arrastrable y contextual para formularios, terminal y errores 404.
 - Reproductor conectado a Last.fm, notificaciones, sonido opcional y efecto CRT opcional en CSS.
@@ -48,7 +51,15 @@ Abre `http://localhost:3000`.
 Viven en `tests/` (`*.test.ts`) y cubren lógica pura: rate limit e IP del cliente, la comprobación de
 mismo origen, la resolución de servicios del formulario, las redirecciones de WordPress, la integridad
 de los posts y el sitemap. La configuración está en `vitest.config.mts` (alias `@/` y un sustituto de
-`server-only`). No renderizan componentes: para eso harían falta tests E2E.
+`server-only`). No renderizan componentes.
+
+Además hay pruebas de extremo a extremo y de rutas, que levantan el servidor con `--serve`:
+
+| Script | Qué hace |
+|---|---|
+| `npm run e2e:os` | E2E del escritorio EDAV OS. |
+| `npm run e2e:pocket` | E2E de la adaptación móvil (launcher). |
+| `npm run smoke` | Smoke de rutas contra un servidor ya en marcha (`scripts/smoke-routes.mjs`). |
 
 ### Integración continua
 

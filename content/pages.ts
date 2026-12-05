@@ -33,13 +33,45 @@ export const pages = {
       description: profile.seoDescription,
     },
     hero: {
-      primaryCta: { es: "Hablemos de tu proyecto", en: "Let's talk about your project" },
+      eyebrow: { es: "edav · Medellín", en: "edav · Medellín" },
+      title: { es: "Hola, soy Emmanuel. Construyo para la web y automatizo lo repetitivo.", en: "Hi, I'm Emmanuel. I build for the web and automate the repetitive stuff." },
+      lead: {
+        es: "Desarrollador en Medellín, en mi último semestre de Tecnología en Sistemas. Hago sitios y productos a la medida, y prefiero entender el proceso antes de abrir el editor.",
+        en: "Developer in Medellín, in my final semester of Systems Technology. I build custom websites and products, and I'd rather understand the process before opening the editor.",
+      },
+      primaryCta: { es: "Ver proyectos", en: "See projects" },
       cvCta: { es: "Descargar CV", en: "Download CV" },
       sinceLabel: { es: "trabajando con clientes y equipos", en: "working with clients and teams" },
-      windowTitle: { es: "edav_os.exe", en: "edav_os.exe" },
+      windowTitle: { es: "whoami.exe", en: "whoami.exe" },
       desktopNote: {
-        es: "Este portafolio también funciona como un escritorio con ventanas, terminal y reproductor. Es opcional: el contenido es el mismo.",
-        en: "This portfolio also works as a desktop with windows, a terminal and a music player. It's optional: the content is the same.",
+        es: "¿Te gusta jugar? Este portafolio también existe como escritorio con ventanas, terminal y música: EDAV OS. El contenido es el mismo.",
+        en: "Like to explore? This portfolio also exists as a desktop with windows, a terminal and music: EDAV OS. Same content.",
+      },
+    },
+    ownWork: {
+      eyebrow: { es: "Productos propios", en: "Own products" },
+      title: { es: "Lo que construyo por mi cuenta, con otros.", en: "What I build on my own, with others." },
+      copy: {
+        es: "Vaulto, Encorely y otros productos que armo con otros desarrolladores. Aquí aprendo haciendo: producto, decisiones y código compartido.",
+        en: "Vaulto, Encorely and other products I build with other developers. This is where I learn by doing: product, decisions and shared code.",
+      },
+      cta: { es: "Ver los productos", en: "See the products" },
+    },
+    clientWork: {
+      eyebrow: { es: "Trabajo con clientes", en: "Client work" },
+      title: { es: "Sitios y tiendas para marcas reales.", en: "Websites and stores for real brands." },
+      copy: {
+        es: "E-commerce, sitios corporativos y rediseños en Colombia, México y Estados Unidos.",
+        en: "E-commerce, corporate websites and redesigns in Colombia, Mexico and the United States.",
+      },
+      cta: { es: "Ver todos ({count})", en: "See all ({count})" },
+    },
+    experience: {
+      eyebrow: { es: "Experiencia", en: "Experience" },
+      title: { es: "Aprendí construyendo, también por dentro de una empresa.", en: "I learned by building, including from inside a company." },
+      copy: {
+        es: "En mi práctica como Acelerador Digital en Servicios Nutresa participé en la migración y modernización de soluciones internas con Microsoft 365: Power Apps, Power BI y SharePoint.",
+        en: "During my Digital Accelerator internship at Servicios Nutresa, I contributed to migrating and modernizing internal solutions with Microsoft 365: Power Apps, Power BI and SharePoint.",
       },
     },
     summary: {
@@ -57,25 +89,25 @@ export const pages = {
       cta: { es: "Ver los {count} proyectos", en: "View all {count} projects" },
     },
     services: {
-      eyebrow: { es: "Servicios", en: "Services" },
-      title: { es: "Una web que trabaja para ti, y procesos que se hacen solos.", en: "A website that works for you, and processes that run themselves." },
+      eyebrow: { es: "Para clientes", en: "For clients" },
+      title: { es: "¿Necesitas un sitio o automatizar algo?", en: "Need a website or something automated?" },
       copy: {
-        es: "Del sitio o la tienda a la automatización del trabajo repetitivo: entiendo el proceso antes de construir y dejo todo documentado.",
-        en: "From the website or store to automating repetitive work: I understand the process before building and document everything.",
+        es: "También tomo proyectos freelance: sitios, tiendas y automatización de procesos. Entiendo el proceso antes de construir y dejo todo documentado.",
+        en: "I also take freelance projects: websites, stores and process automation. I understand the process before building and document everything.",
       },
       cta: { es: "Conocer el servicio", en: "Learn about this service" },
     },
     about: {
       eyebrow: { es: "Sobre mí", en: "About me" },
-      title: { es: "Curioso por naturaleza. Práctico por oficio.", en: "Curious by nature. Practical by trade." },
+      title: { es: "Curioso por naturaleza, autodidacta por costumbre.", en: "Curious by nature, self-taught by habit." },
       paragraphs: {
         es: [
           "Me gusta entender cómo funciona un negocio antes de abrir el editor de código. Esa mezcla entre tecnología, procesos y contexto me permite construir soluciones que no se sienten genéricas.",
-          "Trabajo con marcas, emprendimientos y equipos que valoran el detalle, la comunicación clara y una solución que puedan sostener en el tiempo.",
+          "Aprendo por mi cuenta y propongo mejoras más allá de lo asignado. Fuera del código, la música es parte de mi proceso.",
         ],
         en: [
           "I like to understand how a business works before I open the code editor. That mix of technology, processes and context lets me build solutions that don't feel generic.",
-          "I work with brands, startups and teams that value attention to detail, clear communication and a solution they can maintain over time.",
+          "I learn on my own and propose improvements beyond what I'm assigned. Outside of code, music is part of my process.",
         ],
       },
       cta: { es: "Conoce mi recorrido", en: "See my background" },
@@ -87,19 +119,19 @@ export const pages = {
       title: { es: "Buenas relaciones, mejores resultados.", en: "Good relationships, better results." },
     },
     now: {
-      eyebrow: { es: "Sonando ahora", en: "Now playing" },
-      title: { es: "El soundtrack detrás del código.", en: "The soundtrack behind the code." },
-      copy: { es: "Una pequeña ventana a lo que suena mientras programo y resuelvo problemas.", en: "A small window into what's playing while I code and solve problems." },
+      eyebrow: { es: "Ahora", en: "Now" },
+      title: { es: "Lo que estoy escuchando.", en: "What I'm listening to." },
+      copy: { es: "La música es parte de mi proceso. Esto es lo que suena mientras programo.", en: "Music is part of my process. This is what's playing while I code." },
       cta: { es: "Ver mi página “Ahora”", en: "See my “Now” page" },
     },
     finalCta: {
-      eyebrow: { es: "Nuevo proyecto.exe", en: "New project.exe" },
-      title: { es: "¿Tienes una idea dando vueltas?", en: "Got an idea on your mind?" },
+      eyebrow: { es: "Contacto", en: "Contact" },
+      title: { es: "Hablemos.", en: "Let's talk." },
       copy: {
-        es: "Cuéntame qué quieres construir o qué proceso quieres automatizar. Si prefieres revisar mi perfil primero, aquí tienes el CV y mis canales directos.",
-        en: "Tell me what you want to build or which process you want to automate. If you'd rather check my profile first, here are my CV and direct channels.",
+        es: "Si tienes una vacante, un proyecto o solo una idea, escríbeme. Aquí también están mi CV y mis canales directos.",
+        en: "If you have a role, a project or just an idea, write to me. My CV and direct channels are here too.",
       },
-      cta: { es: "Iniciar una conversación", en: "Start a conversation" },
+      cta: { es: "Escríbeme", en: "Get in touch" },
     },
   },
 
