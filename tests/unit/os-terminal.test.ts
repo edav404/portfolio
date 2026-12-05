@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { OPENABLE, resolveApp, runCommand, type TerminalContext } from "@/lib/os/terminal";
 
 const ctx: TerminalContext = {
-  text: { opening: "Abriendo {app}.exe", requested: "Pedido {app}.exe", unknown: "'{input}' desconocido", unknownApp: "Sin app '{app}': {list}" },
+  text: { opening: "Abriendo {app}.exe", requested: "Pedido {app}.exe", unknown: "'{input}' desconocido", unknownApp: "Sin app '{app}': {list}", kirby: "Anomalía rosa", a7x: "Afterlife", velkommen: "Pista oculta" },
   whoami: "Ana: Dev, Medellín.",
   skills: "React · Next.js",
   now: () => "hoy",
@@ -62,5 +62,14 @@ describe("runCommand", () => {
   it("un comando desconocido es un error con el texto original", () => {
     const result = runCommand("Foo Bar", ctx);
     expect(result.lines[1]).toEqual({ type: "error", text: "'Foo Bar' desconocido" });
+  });
+
+  it("reserva los easter eggs para sus comandos y permite abrir Buscaminas", () => {
+    expect(runCommand("help", ctx).lines[1].text).not.toMatch(/kirby|a7x|velkommen/);
+    expect(runCommand("  KIRBY  ", ctx).lines[1]).toMatchObject({ type: "kirby" });
+    expect(runCommand("A7X", ctx).open).toBe("a7x");
+    expect(runCommand("open a7x", ctx).open).toBeUndefined();
+    expect(runCommand("velkommen", ctx).hiddenTrack).toBe("velkommen");
+    expect(runCommand("open buscaminas", ctx).open).toBe("mines");
   });
 });

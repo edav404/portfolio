@@ -33,6 +33,8 @@ const SIZES: Record<string, readonly [number, number]> = {
   media: [520, 420],
   terminal: [640, 400],
   settings: [480, 520],
+  mines: [555, 590],
+  a7x: [380, 260],
   project: [760, 580],
 };
 

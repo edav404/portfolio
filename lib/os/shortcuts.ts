@@ -21,7 +21,7 @@ export const SHORTCUTS: readonly ShortcutDef[] = [
   { id: "help", code: "KeyH" },
 ];
 
-/** Filas de la ayuda visible: claves de copy (`ui.osShell.shortcuts`) y los códigos que muestra cada una. */
+/** Filas de la ayuda visible: claves de copy (`ui.os.shortcuts`) y los códigos que muestra cada una. */
 export const SHORTCUT_ROWS = [
   { text: "openStart", keys: "keyStart", codes: ["KeyI"] },
   { text: "focusTaskbar", keys: "keyTaskbar", codes: ["KeyT"] },

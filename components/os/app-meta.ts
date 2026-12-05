@@ -12,10 +12,12 @@ export const APP_ICON: Record<AppId, XpIconName> = {
   media: "media",
   terminal: "terminal",
   settings: "properties",
+  mines: "mine",
+  a7x: "media",
 };
 
 /** Orden de los iconos del escritorio. */
-export const DESKTOP_APPS: readonly AppId[] = ["welcome", "projects", "about", "services", "contact", "media", "terminal", "settings"];
+export const DESKTOP_APPS: readonly AppId[] = ["welcome", "projects", "about", "services", "contact", "media", "terminal", "settings", "mines"];
 /** Apps fijadas en la columna izquierda del menú Inicio. */
 export const START_PINNED: readonly AppId[] = ["projects", "about", "services", "contact"];
 /** Apps de la columna derecha del menú Inicio (además del CV). */

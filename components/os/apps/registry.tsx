@@ -35,6 +35,8 @@ export const APP_DEFINITIONS: Record<DeferredAppId, AppDefinition> = {
   media: { id: "media", icon: APP_ICON.media, initialFocus: "content", suspend: "pause" },
   terminal: { id: "terminal", icon: APP_ICON.terminal, initialFocus: "control", suspend: "none" },
   settings: { id: "settings", icon: APP_ICON.settings, initialFocus: "content", suspend: "none" },
+  mines: { id: "mines", icon: APP_ICON.mines, initialFocus: "content", suspend: "pause" },
+  a7x: { id: "a7x", icon: APP_ICON.a7x, initialFocus: "content", suspend: "none" },
 };
 
 function AppLoading() {
@@ -56,6 +58,8 @@ export const DEFERRED_APPS: Record<DeferredAppId, AppComponent> = {
   media: dynamic(() => import("./media"), { loading: AppLoading }),
   terminal: dynamic(() => import("./terminal"), { loading: AppLoading }),
   settings: dynamic(() => import("./settings"), { loading: AppLoading }),
+  mines: dynamic(() => import("./mines"), { loading: AppLoading }),
+  a7x: dynamic(() => import("./afterlife"), { loading: AppLoading }),
 };
 
 /**
@@ -70,6 +74,8 @@ const PRELOADERS: Record<DeferredAppId, () => Promise<unknown>> = {
   media: () => import("./media"),
   terminal: () => import("./terminal"),
   settings: () => import("./settings"),
+  mines: () => import("./mines"),
+  a7x: () => import("./afterlife"),
 };
 
 export function preloadApp(id: AppId): void {

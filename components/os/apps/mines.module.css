@@ -1,0 +1,18 @@
+.game { display: grid; gap: .75rem; padding: .9rem; background: #eef4ed; min-height: 100%; box-sizing: border-box; color: #183229; }
+.controls, .readout { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .85rem; }
+.controls select { font: inherit; min-height: 28px; }
+.controls button[aria-pressed="true"] { outline: 2px solid #285c43; outline-offset: 1px; }
+.readout { padding: .45rem .6rem; background: #183229; color: #f1ffe7; font-variant-numeric: tabular-nums; }
+.status { margin: 0; }
+.scroll { overflow-x: auto; padding: 3px; }
+.board { --mine-size: clamp(24px, 5vw, 28px); display: grid; gap: 1px; width: max-content; margin: 0 auto; padding: 3px; background: #658178; }
+.board button { display: grid; place-items: center; min-width: 0; height: var(--mine-size); padding: 0; border: 1px solid #a1b7a9; border-top-color: white; border-left-color: white; background: #d5e7d7; color: #152b22; font: 700 13px var(--xp-font); touch-action: manipulation; }
+.board button:focus-visible { z-index: 1; outline: 2px solid #1139a0; outline-offset: -2px; }
+.board button[data-open="true"] { border-color: #bfd0c6; background: #f6fbf5; }
+.board button[data-mine="true"] { background: #f5c5c1; }
+.board button[data-marked="true"] { color: #8c211d; }
+.board button[data-value="1"] { color: #17478e; }
+.board button[data-value="2"] { color: #175b32; }
+.board button[data-value="3"] { color: #a12020; }
+.game[data-phase="won"] .readout { animation: win 360ms ease-out; }
+@keyframes win { 45% { background-color: #287251; } }

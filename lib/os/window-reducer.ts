@@ -17,7 +17,7 @@ import { intentFromPath, planHistory, type HistoryPlan } from "./window-url";
 
 export type { Rect, Viewport } from "./window-geometry";
 
-export const APP_IDS = ["welcome", "projects", "services", "about", "contact", "media", "terminal", "settings"] as const;
+export const APP_IDS = ["welcome", "projects", "services", "about", "contact", "media", "terminal", "settings", "mines", "a7x"] as const;
 export type AppId = (typeof APP_IDS)[number];
 export type WindowId = AppId | `project:${string}`;
 export type Origin = "user" | "route" | "hydrate";

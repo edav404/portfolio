@@ -13,6 +13,12 @@
 .line { margin: 0; color: inherit; white-space: pre-wrap; overflow-wrap: anywhere; }
 .error { color: var(--c-white); text-decoration: underline wavy; text-underline-offset: 3px; }
 .command { opacity: .85; }
+.cursorSnack { display: block; color: #ff94cf; margin-block: .35rem; width: max-content; animation: cursor-snack 430ms ease-out; }
+.cursorSnack b { text-shadow: 0 0 8px #fa59ba; }
+@keyframes cursor-snack {
+  from { transform: translateX(1.25rem) scaleX(.7); opacity: .45; }
+  to { transform: translateX(0) scaleX(1); opacity: 1; }
+}
 .prompt { display: flex; align-items: center; gap: var(--space-3); margin-top: var(--space-3); }
 .prompt label { flex: none; }
 .input {

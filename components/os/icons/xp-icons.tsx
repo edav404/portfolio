@@ -15,6 +15,7 @@ export type XpIconName =
   | "contact"
   | "media" // Multimedia
   | "terminal"
+  | "mine"
   | "properties"
   | "trash" // Papelera (opcional)
   | "cv"
@@ -25,6 +26,15 @@ const stroke = { stroke: ico.line, strokeWidth: 1, strokeLinejoin: "round", stro
 const drop = <ellipse cx="16" cy="29" rx="11" ry="1.8" fill={ico.shadow} />;
 
 const art: Record<XpIconName, ReactNode> = {
+  mine: (
+    <>
+      {drop}
+      <path d="M16 3v23M5 14.5h22M8 6.5l16 16m0-16-16 16" stroke={ico.line} strokeWidth="2.6" strokeLinecap="round"/>
+      <circle cx="16" cy="14.5" r="8" fill={ico.gray} {...stroke}/>
+      <circle cx="13" cy="11" r="2.6" fill={ico.grayLight}/>
+      <path d="M20.5 14.5a5 5 0 0 1-5 5" fill="none" stroke={ico.line}/>
+    </>
+  ),
   welcome: (
     <>
       {drop}

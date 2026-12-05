@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { format } from "@/content/format";
 import { profile, technologies } from "@/content/profile";
 import { intlLocale } from "@/content/routes";
@@ -23,6 +23,9 @@ export default function Terminal() {
   ]);
   const input = useRef<HTMLInputElement>(null);
   useInitialControlFocus(input);
+  useEffect(() => {
+    if (document.activeElement === input.current) input.current?.scrollIntoView({ block: "nearest" });
+  }, [lines]);
 
   function execute(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -38,13 +41,20 @@ export default function Terminal() {
     if (result.clear) setLines([]);
     else if (result.lines.length > 0) setLines((current) => [...current, ...result.lines]);
     if (result.open) actions.open(result.open);
+    if (result.hiddenTrack) actions.openHiddenTrack();
+    if (result.lines.some((line) => line.type === "output" || line.type === "kirby")) {
+      window.dispatchEvent(new Event("edav:terminal-complete"));
+    }
   }
 
   return (
     <div className={styles.terminal} onClick={() => { if (!window.getSelection()?.toString()) input.current?.focus(); }}>
       <div className={styles.lines} role="log" aria-label={t.history}>
         {lines.map((line, index) => (
-          <p key={`${index}-${line.text}`} className={`${styles.line} ${line.type === "error" ? styles.error : line.type === "command" ? styles.command : ""}`}>{line.text}</p>
+          <p key={`${index}-${line.text}`} className={`${styles.line} ${line.type === "error" ? styles.error : line.type === "command" ? styles.command : ""}`}>
+            {line.type === "kirby" && <span className={styles.cursorSnack} aria-hidden="true">░ ▒ ▓ <b>◆</b> ▪</span>}
+            {line.text}
+          </p>
         ))}
       </div>
       <form className={styles.prompt} onSubmit={execute}>

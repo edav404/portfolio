@@ -5,10 +5,10 @@
 import { format } from "@/content/format";
 import type { AppId } from "./window-reducer";
 
-export type TerminalLine = { type: "command" | "output" | "error"; text: string };
-export type TerminalResult = { lines: TerminalLine[]; clear?: boolean; open?: AppId };
+export type TerminalLine = { type: "command" | "output" | "error" | "kirby"; text: string };
+export type TerminalResult = { lines: TerminalLine[]; clear?: boolean; open?: AppId; hiddenTrack?: "velkommen" };
 
-export type TerminalText = { opening: string; requested: string; unknown: string; unknownApp: string };
+export type TerminalText = { opening: string; requested: string; unknown: string; unknownApp: string; kirby: string; a7x: string; velkommen: string };
 export type TerminalContext = {
   text: TerminalText;
   /** Ya formateado: «Nombre: titular, ciudad.» */
@@ -21,9 +21,9 @@ export type TerminalContext = {
 export const PROMPT = "C:\\EDAV>";
 export const COMMANDS = ["help", "whoami", "skills", "projects", "services", "contact", "music", "date", "clear", "open <app>"] as const;
 /** Apps que `open` acepta (el resto del SO se abre desde el escritorio). */
-export const OPENABLE: readonly AppId[] = ["welcome", "projects", "about", "services", "contact", "media", "terminal", "settings"];
+export const OPENABLE: readonly AppId[] = ["welcome", "projects", "about", "services", "contact", "media", "terminal", "settings", "mines"];
 
-const ALIASES: Readonly<Record<string, AppId>> = { work: "projects", music: "media", player: "media", properties: "settings" };
+const ALIASES: Readonly<Record<string, AppId>> = { work: "projects", music: "media", player: "media", properties: "settings", buscaminas: "mines", minesweeper: "mines" };
 
 export function resolveApp(name: string): AppId | null {
   const key = name.trim().toLowerCase().replace(/\.exe$/, "");
@@ -42,6 +42,9 @@ export function runCommand(input: string, ctx: TerminalContext): TerminalResult 
   if (command === "whoami") return { lines: [echo, out(ctx.whoami)] };
   if (command === "skills") return { lines: [echo, out(ctx.skills)] };
   if (command === "date") return { lines: [echo, out(ctx.now())] };
+  if (command === "kirby") return { lines: [echo, { type: "kirby", text: ctx.text.kirby }] };
+  if (command === "a7x") return { lines: [echo, out(ctx.text.a7x)], open: "a7x" };
+  if (command === "velkommen") return { lines: [echo, out(ctx.text.velkommen)], hiddenTrack: "velkommen" };
   if (["projects", "services", "contact", "music"].includes(command)) {
     return { lines: [echo, out(format(ctx.text.opening, { app: command }))], open: resolveApp(command)! };
   }

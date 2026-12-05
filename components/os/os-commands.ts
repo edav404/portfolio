@@ -17,6 +17,7 @@ export type OsCommands = {
   /** Enfoca la raíz del escritorio. */
   focusDesktop(): void;
   openSettings(): void;
+  switchUser(): void;
   setPref(patch: Partial<Prefs>): void;
 };
 
