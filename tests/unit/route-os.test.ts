@@ -9,12 +9,15 @@ import { languageIndex, availablePages, publicPages } from "@/lib/i18n/pages";
  * Los slugs no autorizados dan 404 porque `generateStaticParams` + `dynamicParams = false` solo
  * conocen `osProjectParams()`; aquí se fija que todos los consumidores salen del mismo catálogo.
  */
-const excluded = projects.filter((project) => !osProjectSlugs.includes(project.slug)).map((project) => project.slug);
+// Con los placeholders todos los proyectos están publicados; el slug excluido de prueba es uno inventado.
+const excluded = [...projects.filter((project) => !osProjectSlugs.includes(project.slug)).map((project) => project.slug), "slug-que-no-existe"];
 
 describe("catálogo de proyectos del SO", () => {
-  it("por defecto son los casos de estudio públicos (Q6)", () => {
+  it("por defecto son todos los casos de estudio, con portada real o placeholder (Q6)", () => {
     expect([...osProjectSlugs]).toEqual(caseStudies.map((project) => project.slug));
-    expect(osProjectSlugs).toHaveLength(13);
+    expect(osProjectSlugs).toHaveLength(projects.length);
+    expect(osProjectSlugs).toHaveLength(17);
+    for (const slug of ["vaulto", "encorely", "motila", "bot-recordatorios-ia"]) expect(osProjectSlugs).toContain(slug);
     expect(osProjects().map((project) => project.slug)).toEqual([...osProjectSlugs]);
   });
 
@@ -29,7 +32,6 @@ describe("catálogo de proyectos del SO", () => {
   });
 
   it("un slug excluido no se genera, no se enlaza y no tiene detalle", () => {
-    expect(excluded.length).toBeGreaterThan(0);
     for (const slug of excluded) {
       expect(osProjectParams().map((param) => param.slug)).not.toContain(slug);
       expect(getOsProject(slug)).toBeUndefined();

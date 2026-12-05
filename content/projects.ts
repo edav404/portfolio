@@ -36,7 +36,7 @@ export type Project = {
   client: L;
   location: L;
   category: L;
-  /** Portada en /public. Los proyectos privados aún no tienen captura pública. */
+  /** Captura real en /public. Sin ella se usa el placeholder (`coverOf`). */
   image?: string;
   alt?: L;
   summary: L;
@@ -538,18 +538,43 @@ export function getProject(slug: string) {
   return projects.find((project) => project.slug === slug);
 }
 
-/** Proyecto con portada: el único que hoy tiene página de caso de estudio (`/proyectos/<slug>/`). */
-export type CaseStudy = Project & { image: string };
+/**
+ * Proyecto publicable: siempre tiene `image`. Si el proyecto no declara captura, resuelve a su
+ * placeholder de marca (`coverIsPlaceholder`), así que ya no hay proyectos «sin portada».
+ */
+export type CaseStudy = Project & { image: string; coverIsPlaceholder: boolean };
 
-function hasCover(project: Project): project is CaseStudy {
-  return Boolean(project.image);
+/** Placeholder de marca generado por `scripts/make-placeholders.mjs`. */
+export function placeholderCover(slug: string): string {
+  return `/projects/placeholders/${slug}.svg`;
 }
 
-/**
- * Casos de estudio publicados. Los personales y las automatizaciones sin portada
- * se mostrarán cuando la galería con filtros esté lista (Fase 4).
- */
-export const caseStudies: CaseStudy[] = projects.filter(hasCover);
+/** Portada efectiva: la captura real si existe y, si no, el placeholder. Cambiar a la real es poner `image`. */
+export function coverOf(project: Pick<Project, "slug" | "image">): string {
+  return project.image ?? placeholderCover(project.slug);
+}
+
+/** `true` si la portada es el placeholder (por si la UI quiere un badge). */
+export function coverIsPlaceholder(project: Pick<Project, "image">): boolean {
+  return !project.image;
+}
+
+function toCaseStudy(project: Project): CaseStudy {
+  return { ...project, image: coverOf(project), coverIsPlaceholder: coverIsPlaceholder(project) };
+}
+
+/** Casos de estudio publicados: todos los proyectos (con captura real o con placeholder). */
+export const caseStudies: CaseStudy[] = projects.map(toCaseStudy);
+
+/** Proyectos propios: personales, o con autoría propia o cocreada (en el orden de `projects`). */
+export function ownProjects(): CaseStudy[] {
+  return caseStudies.filter((project) => project.kind === "personal" || project.ownership === "own" || project.ownership === "co-created");
+}
+
+/** Encargos para clientes (en el orden de `projects`). */
+export function clientProjects(): CaseStudy[] {
+  return caseStudies.filter((project) => project.kind === "client");
+}
 
 export function getCaseStudy(slug: string): CaseStudy | undefined {
   return caseStudies.find((project) => project.slug === slug);
@@ -568,8 +593,8 @@ export function featuredCaseStudies(limit = 6): CaseStudy[] {
 /**
  * Catálogo de proyectos autorizados para el SO (docs/arquitectura-os.md §1.4, DS10): ÚNICA fuente de
  * `generateStaticParams`, `knownSlugs`, selector de idioma, galería y detalle de `/os/`.
- * DECISIÓN DEL USUARIO (Q6): por defecto, los casos de estudio con portada. Publicar un proyecto sin
- * portada en el SO es añadirlo aquí, a propósito (su ventana omite "Ver página pública").
+ * DECISIÓN DEL USUARIO (Q6, revisada): por defecto, todos los casos de estudio; los que no tienen captura
+ * real usan su placeholder de marca.
  */
 export const osProjectSlugs: readonly string[] = caseStudies.map(({ slug }) => slug);
 

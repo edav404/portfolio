@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import baseline from "../fixtures/routes-baseline.json";
 import { posts } from "@/content/posts";
-import { caseStudies } from "@/content/projects";
+import { caseStudies, projects } from "@/content/projects";
 import { alternates, canonicalPath, href, hreflangMap, intlLocale, isValidSegment, matchPath, ogLocale, publishedLocales, routes, type RouteKey } from "@/content/routes";
 import { locales } from "@/content/types";
 import { wordpressRedirects } from "@/lib/redirects";
@@ -28,7 +28,10 @@ function currentEsPaths(): string[] {
 describe("content/routes.ts", () => {
   it("(a) las rutas ES coinciden exactamente con las URLs del sitemap de la línea base P0", () => {
     const sitemap = entries.filter((entry) => entry.kind === "sitemap" && !entry.path.startsWith("/en/")).map((entry) => entry.path);
-    expect(new Set(currentEsPaths())).toEqual(new Set(sitemap));
+    // La línea base P0 no incluye los proyectos publicados después con portada placeholder (I5).
+    const placeholders = projects.filter((project) => !project.image).map(({ slug }) => href("project", "es", { slug }));
+    expect(placeholders.length).toBeGreaterThan(0);
+    expect(new Set(currentEsPaths())).toEqual(new Set([...sitemap, ...placeholders]));
     for (const entry of entries.filter((item) => item.kind === "sitemap")) expect(entry.status, entry.path).toBe(200);
   });
 
