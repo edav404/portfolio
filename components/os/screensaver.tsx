@@ -15,6 +15,19 @@ const MOVE_PX = 6;
 const GLOW_MS = 1400;
 const SWALLOW_MS = 500;
 
+const swallow = (event: Event) => { event.stopPropagation(); event.preventDefault(); };
+let releaseTimer = 0;
+function stopSwallowing() {
+  window.clearTimeout(releaseTimer);
+  for (const type of ["click", "keyup"]) window.removeEventListener(type, swallow, true);
+}
+/** Solo tras un cierre real por gesto: absorbe el clic/keyup de ese gesto (sobrevive al desmontaje de la capa) y caduca a los 500 ms. */
+function swallowNextRelease() {
+  stopSwallowing();
+  for (const type of ["click", "keyup"]) window.addEventListener(type, swallow, true);
+  releaseTimer = window.setTimeout(stopSwallowing, SWALLOW_MS);
+}
+
 /**
  * Protector de pantalla «edav rebotando» (lógica en `lib/os/screensaver`). Capa decorativa `aria-hidden`
  * dentro de `.os-root`: nunca recibe el foco, cualquier tecla, clic o movimiento la cierra (la tecla o el
@@ -31,6 +44,7 @@ export default function Screensaver({ copy, onClose }: Props) {
   const cornersRef = useRef(corners);
   const closeRef = useRef(onClose);
   useEffect(() => { closeRef.current = onClose; }, [onClose]);
+  // Si la capa se desmonta sin gesto (p. ej. navegación), no debe quedar ningún bloqueo activo.
 
   useEffect(() => {
     const layer = layerRef.current;
@@ -85,18 +99,12 @@ export default function Screensaver({ copy, onClose }: Props) {
     const onResize = () => { if (!reduced) state = clampState(state, measure()); };
     window.addEventListener("resize", onResize);
 
-    const swallow = (event: Event) => { event.stopPropagation(); event.preventDefault(); };
+    const GESTURES = ["pointerdown", "mousedown", "keydown", "wheel", "touchstart", "pointermove"];
+    // Cierre por gesto real: el clic/tecla que lo cierran no deben activar nada debajo.
     const close = () => {
       if (closed) return;
       closed = true;
-      cancelAnimationFrame(frame);
-      window.clearTimeout(glowTimer);
-      window.clearInterval(calmTimer);
-      window.removeEventListener("resize", onResize);
-      for (const type of ["pointerdown", "mousedown", "keydown", "wheel", "touchstart", "pointermove"]) window.removeEventListener(type, onEvent, true);
-      // El clic y la tecla que lo cierran no deben activar nada debajo.
-      for (const type of ["click", "keyup"]) window.addEventListener(type, swallow, true);
-      window.setTimeout(() => { for (const type of ["click", "keyup"]) window.removeEventListener(type, swallow, true); }, SWALLOW_MS);
+      swallowNextRelease();
       // El foco vuelve exactamente donde estaba (un clic sobre la capa podría haberlo soltado).
       if (restoreTo?.isConnected && document.activeElement !== restoreTo) restoreTo.focus({ preventScroll: true });
       closeRef.current();
@@ -112,10 +120,15 @@ export default function Screensaver({ copy, onClose }: Props) {
       }
       close();
     }
-    for (const type of ["pointerdown", "mousedown", "keydown", "wheel", "touchstart", "pointermove"]) {
-      window.addEventListener(type, onEvent, { capture: true, passive: false });
-    }
-    return close;
+    for (const type of GESTURES) window.addEventListener(type, onEvent, { capture: true, passive: false });
+    // Limpieza de recursos (también en el desmontaje doble de Strict Mode): no cierra ni instala bloqueos.
+    return () => {
+      cancelAnimationFrame(frame);
+      window.clearTimeout(glowTimer);
+      window.clearInterval(calmTimer);
+      window.removeEventListener("resize", onResize);
+      for (const type of GESTURES) window.removeEventListener(type, onEvent, true);
+    };
   }, []);
 
   return (

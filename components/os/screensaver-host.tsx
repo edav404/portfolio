@@ -8,7 +8,8 @@ import type { OsCopy } from "./types";
 import { usePocket } from "./use-pocket";
 
 /** Capa diferida: el protector no suma nada a la carga del SO hasta que salta (o se pide una vista previa). */
-const Screensaver = dynamic(() => import("./screensaver"), { ssr: false });
+const loadScreensaver = () => import("./screensaver");
+const Screensaver = dynamic(loadScreensaver, { ssr: false });
 
 type Props = {
   prefs: Prefs;
@@ -35,22 +36,39 @@ export function ScreensaverHost({ prefs, copy, blocked, request }: Props) {
   const { screensaver: mode, screensaverMinutes: minutes } = prefs;
   useEffect(() => {
     if (!enabled) return;
+    let pending = false; // activación pendiente mientras carga el módulo diferido: cancelable
+    const eligible = () => canActivate({
+      mode,
+      hidden: document.hidden,
+      modalOpen: document.querySelector('[aria-modal="true"]') !== null,
+      typing: isTypingDraft(document.activeElement as HTMLInputElement | null),
+      touch: window.matchMedia("(pointer: coarse)").matches,
+    });
     const timer = createIdleTimer({
       timeoutMs: minutes * 60_000,
       onIdle() {
-        const coarse = window.matchMedia("(pointer: coarse)").matches;
-        const modalOpen = document.querySelector('[aria-modal="true"]') !== null;
-        if (canActivate({ mode, hidden: document.hidden, modalOpen, typing: isTypingDraft(document.activeElement as HTMLInputElement | null), touch: coarse })) setActive(true);
-        else timer.start();
+        if (!eligible()) { timer.start(); return; }
+        pending = true;
+        void loadScreensaver().then(() => {
+          if (!pending) return; // hubo actividad o la pestaña se ocultó mientras cargaba
+          pending = false;
+          if (eligible()) setActive(true);
+          else timer.start();
+        });
       },
     });
-    const onActivity = () => timer.activity();
-    const onVisibility = () => timer.setHidden(document.hidden);
+    const cancelPending = () => { if (pending) { pending = false; timer.start(); } };
+    const onActivity = () => { timer.activity(); cancelPending(); };
+    const onVisibility = () => { timer.setHidden(document.hidden); if (document.hidden) pending = false; };
     for (const type of IDLE_EVENTS) window.addEventListener(type, onActivity, { capture: true, passive: true });
     document.addEventListener("visibilitychange", onVisibility);
     onVisibility();
     timer.start();
+    // Precarga del módulo cuando falta poco (80 %), para que la activación sea inmediata.
+    const preload = window.setTimeout(() => { void loadScreensaver(); }, minutes * 60_000 * 0.8);
     return () => {
+      pending = false;
+      window.clearTimeout(preload);
       timer.stop();
       for (const type of IDLE_EVENTS) window.removeEventListener(type, onActivity, true);
       document.removeEventListener("visibilitychange", onVisibility);

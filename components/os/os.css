@@ -1008,6 +1008,10 @@
     transition: none !important;
     scroll-behavior: auto !important;
   }
+  /* Excepción única: el fundido lento de color del protector (sin movimiento, solo color) */
+  .os-root .os-screensaver[data-calm] .os-screensaver__logo {
+    transition: color 3s linear !important;
+  }
 }
 
 /* Contraste alto: color plano, bordes sólidos de tinta, sin brillo ni degradados de texto */

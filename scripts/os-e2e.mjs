@@ -258,6 +258,8 @@ async function runLocale(locale) {
     otherProj: (s) => (locale === "es" ? `/en/os/projects/${s}/` : `/os/proyectos/${s}/`),
     otherOs: locale === "es" ? "/en/os/" : "/os/",
     home: locale === "es" ? "/" : "/en/",
+    // «Vista web» del menú Inicio apunta a la página web equivalente a la ruta abierta.
+    web: (s) => (s ? (locale === "es" ? `/proyectos/${s}/` : `/en/projects/${s}/`) : locale === "es" ? "/" : "/en/"),
     hist: 0, mark: 0,
   };
   const html = await (await fetch(base + ctx.os)).text();
@@ -336,8 +338,8 @@ async function runLocale(locale) {
     check("deep link: la ventana del proyecto está en el HTML inicial", raw.includes(`win-project:${A}`) || raw.includes(`win-project%3A${A}`));
     await verify(b, "deep link", { url: ctx.proj(A), wins: [`project:${A}*`], rsc: 0, focus: focusOnBody(`project:${A}`) }, ctx);
     check("deep link: consola limpia (sin error de hidratación)", b.logs.length === 0, b.logs.join(" | "));
-    await click(b, `.xp-start a[href="${ctx.home}"]`);
-    check("salir del SO: llega a la web", await b.until(`location.pathname === ${JSON.stringify(ctx.home)}`));
+    await click(b, `.xp-start a[href="${ctx.web(A)}"]`);
+    check("salir del SO: llega a la página web equivalente del proyecto", await b.until(`location.pathname === ${JSON.stringify(ctx.web(A))}`));
     await sleep(900);
     check("salir del SO: ya no hay shell", await b.ev("!document.querySelector('.os-root')"));
     b.logs.length = 0; ctx.mark = b.rsc.length;

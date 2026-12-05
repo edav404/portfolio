@@ -44,6 +44,16 @@
   font-size: var(--xp-text-xs);
 }
 .link { color: var(--xp-ink-link); }
+/* Pocket (táctil): enlaces de crédito con área de toque de al menos 44 px */
+@media (max-width: 768px) {
+  .link,
+  .badge a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    min-width: 44px;
+  }
+}
 .footer {
   display: flex;
   flex-wrap: wrap;
