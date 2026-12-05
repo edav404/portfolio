@@ -20,8 +20,7 @@ export function Footer({ locale }: { locale: Locale }) {
         </div>
         <nav className="footer-links" aria-label={a11y.footerNav}>
           {links.map((link) => <Link key={link.key} href={link.href}>{link.label}</Link>)}
-          {/* Carga completa a propósito: así la portada monta de nuevo y abre el escritorio aunque ya se esté en la portada. */}
-          <a href={`${href("home", locale)}?view=retro`}>{copy.desktopMode}</a>
+          <Link href={href("os", locale)} prefetch={false}>{copy.desktopMode}</Link>
           <a href={`https://www.last.fm/user/${profile.contact.lastfm}`} target="_blank" rel="noreferrer">{copy.lastfm}</a>
         </nav>
       </div>

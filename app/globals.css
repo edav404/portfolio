@@ -12,12 +12,6 @@ body { margin: 0; color: var(--color-text); background: var(--page-bg); font-fam
 .theme-root { isolation: isolate; min-height: 100dvh; color: var(--color-text); background: var(--page-bg); font-family: var(--font-sans); line-height: 1.6; }
 .theme-root::before { content: ""; position: fixed; inset: 0; z-index: var(--z-backdrop); pointer-events: none; background: var(--page-backdrop); }
 .theme-root::after { content: ""; position: fixed; inset: 0; z-index: var(--z-under); opacity: .22; pointer-events: none; background-image: var(--page-grid); background-size: 32px 32px; mask-image: linear-gradient(to bottom, var(--c-black), transparent 70%); }
-/* Escritorio abierto (portal en body con data-theme="xp"): sin scroll del documento y con el shell
-   oculto (sustituye al antiguo ocultamiento de .site-header y .site-footer cuando body contenía .desktop-os).
-   visibility conserva la posición de scroll al cerrar y saca cabecera, contenido y pie del orden
-   de tabulación y del árbol de accesibilidad. */
-html[data-os-open] { overflow: hidden; }
-html[data-os-open] .theme-root { visibility: hidden; }
 ::selection { color: var(--color-on-accent); background: var(--color-accent); }
 a { color: inherit; text-decoration: none; }
 img { max-width: 100%; }
@@ -102,10 +96,6 @@ table { border-collapse: collapse; width: 100%; }
 .profile-chip { display: flex; align-items: center; gap: 1rem; margin: 1rem 0 1.5rem; padding: 1rem; border: 1px solid var(--color-border); border-radius: var(--radius-lg); background: var(--color-surface-glass); }
 .profile-chip p { margin: .15rem 0 0; font-size: .85rem; }
 .avatar { display: grid; place-items: center; width: 54px; height: 54px; color: var(--color-on-accent); font: 700 1rem var(--font-mono); border-radius: var(--radius-lg); background: var(--gradient-brand); box-shadow: var(--shadow-inset-gloss-soft); }
-.desktop-icons { display: grid; grid-template-columns: repeat(3,1fr); gap: .7rem; margin-top: 1.3rem; }
-.desktop-icons span { display: grid; place-items: center; gap: .35rem; padding: .7rem; color: var(--color-text); font: .66rem var(--font-mono); border: 1px solid transparent; border-radius: var(--radius-md); }
-.desktop-icons span:hover { border-color: var(--color-border); background: var(--color-surface-glass); }
-.desktop-icons svg { width: 28px; color: var(--color-accent); filter: var(--drop-icon); }
 .floating-tag { position: absolute; z-index: var(--z-3); padding: .55rem .8rem; font: .7rem var(--font-mono); border: 1px solid var(--color-border-accent-strong); border-radius: var(--radius-md); background: var(--color-surface-glass-opaque); box-shadow: var(--shadow-float); backdrop-filter: blur(10px); }
 .tag-code { top: 12%; left: 2%; transform: rotate(-5deg); }
 .tag-online { right: 2%; bottom: 15%; color: var(--color-success); transform: rotate(4deg); }
@@ -302,17 +292,11 @@ table { border-collapse: collapse; width: 100%; }
 .error-window { width: min(700px,100%); margin-top: -2rem; }
 .error-window h1 { font-size: clamp(2rem,5vw,4rem); }
 
-/* Entrada al escritorio desde la vista web. Viven aquí (no en desktop.css) porque se pintan antes
-   de cargar el escritorio: desktop.css podrá cargarse aparte sin dejarlas sin estilo (PERF-06). */
+/* Enlace de la portada a EDAV OS (/os/): enlace real, sin JS ni precarga. */
 .experience-switch { display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 44px; margin-top: 1rem; padding: 8px 14px; color: var(--color-on-accent); font: 700 .9rem var(--font-sans); border: var(--switch-border); border-radius: var(--radius-none); background: var(--switch-bg); box-shadow: var(--switch-shadow); cursor: pointer; }
 .experience-switch svg { width: 20px; }
 .experience-switch:hover { filter: brightness(1.1); }
 .experience-switch:active { border-style: inset; box-shadow: none; transform: translate(1px, 1px); }
-/* "Cargando…" del escritorio (next/dynamic). Absorbe el antiguo .loading-screen (COD-11). */
-/* Fijo y por encima del shell: el portal se añade al final de <body>, y mientras carga el chunk del escritorio aún no hay html[data-os-open]. */
-.os-loading { position: fixed; inset: 0; z-index: var(--z-os-root); min-height: 100dvh; display: grid; place-items: center; align-content: center; gap: 1rem; color: var(--c-white); background: var(--c-desktop-teal); }
-.os-loading p { color: var(--c-white); font: var(--text-os-md) var(--font-ui-98); }
-
 .site-footer { color: var(--footer-text); background: var(--footer-bg); }
 .footer-grid, .footer-bottom { width: min(1180px, calc(100% - 40px)); margin: auto; }
 .footer-grid { display: grid; grid-template-columns: 1fr auto; gap: 3rem; padding-block: 4rem; }

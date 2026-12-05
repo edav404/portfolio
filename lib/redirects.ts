@@ -54,3 +54,17 @@ const map: [string, string][] = [
 ];
 
 export const wordpressRedirects: Redirect[] = map.map(([source, destination]) => ({ source, destination, permanent: true }));
+
+/**
+ * `?view=retro` (el antiguo overlay del escritorio sobre la portada) pasa a `/os/` (O9, Q1/Q17 de
+ * docs/arquitectura-os.md). 307 mientras la retirada sea reversible (cambiar a 308 es decisión del
+ * usuario). Next reenvía la query de la petición: `/?view=retro&x=1` → `/os/?view=retro&x=1`, y el
+ * SO ignora los parámetros que no conoce. Sin `proxy.ts` ni `RetroRedirect` en el cliente. La portada
+ * sin `view=retro` sigue en 200. Con `trailingSlash: true` la variante sin barra (`/en`) pasa antes por
+ * el 308 de Next a `/en/` y luego por esta regla.
+ */
+const retroQuery = [{ type: "query" as const, key: "view", value: "retro" }];
+export const osRedirects: Redirect[] = [
+  { source: "/", has: retroQuery, destination: "/os/", permanent: false },
+  { source: "/en/", has: retroQuery, destination: "/en/os/", permanent: false },
+];

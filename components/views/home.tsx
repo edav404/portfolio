@@ -2,12 +2,11 @@ import Image from "next/image";
 import Link from "next/link";
 import { Icon } from "@/components/icons";
 import { MusicWidget } from "@/components/music-widget";
-import { DesktopLaunchButton, PortfolioExperience } from "@/components/portfolio-experience";
 import { ContactKit, Cta, JsonLd, ProjectCard, SectionHeading, Window } from "@/components/ui";
 import { experienceSince } from "@/content/experience";
 import { pageFor } from "@/content/pages";
 import { profile, technologies } from "@/content/profile";
-import { caseStudies, featuredCaseStudies, projectTitle } from "@/content/projects";
+import { caseStudies, featuredCaseStudies } from "@/content/projects";
 import { href } from "@/content/routes";
 import { services, testimonials } from "@/content/services";
 import { cvHref, siteUrl } from "@/content/site";
@@ -23,15 +22,14 @@ export function homeMetadata(locale: Locale) {
 
 /**
  * Portada (Server Component): todo su contenido sale en el HTML inicial (SEO-01 / PERF-01).
- * El escritorio es opcional y se carga bajo demanda (`PortfolioExperience`); sus textos
- * compartidos con la web se resuelven aquí y viajan por props.
+ * El escritorio vive en `/os/`: la portada solo lo enlaza (`prefetch={false}`), sin descargar nada
+ * del SO antes de que el visitante lo pida.
  * Cifras y posicionamiento salen de `content/` (CNT-01 / CNT-02 / COD-02).
  */
 export function HomeView({ locale }: { locale: Locale }) {
   const page = pageFor(locale, "home");
   const common = uiFor(locale, "common");
   const a11y = uiFor(locale, "a11y");
-  const os = uiFor(locale, "os");
   const serviceSchema = {
     "@context": "https://schema.org",
     "@type": "ProfessionalService",
@@ -45,19 +43,10 @@ export function HomeView({ locale }: { locale: Locale }) {
     { value: format(common.since, { year: experienceSince }), label: page.hero.sinceLabel },
     ...stats.map((stat) => ({ value: stat.value, label: stat.label[locale] })),
   ];
-  // Microcopy del escritorio (ui.os, ~5,5 KB / 2,6 KB gzip en ES) en el payload de la portada: el
-  // módulo diferido no puede resolverlo (es cliente y no importa content/ui.ts). Los proyectos van
-  // proyectados (solo lo que pinta el explorador, en este idioma).
-  const desktopProjects = caseStudies.map((project) => ({
-    slug: project.slug, title: projectTitle(project, locale), category: project.category[locale], year: String(project.year),
-    summary: project.summary[locale], image: project.image, href: href("project", locale, { slug: project.slug }),
-  }));
-  const experienceCopy = { loading: os.loading, open: os.open, contactForm: uiFor(locale, "contactForm"), music: uiFor(locale, "music"), os, projects: desktopProjects };
   const music = uiFor(locale, "music");
 
   return <>
     <JsonLd data={serviceSchema}/>
-    <PortfolioExperience copy={experienceCopy}>
       <div className="standard-home">
         <section className="hero section-shell" aria-labelledby="hero-title">
           <div className="hero-grid">
@@ -77,9 +66,9 @@ export function HomeView({ locale }: { locale: Locale }) {
               <Window title={page.hero.windowTitle} className="hero-window">
                 <div className="terminal-line"><span>{"C:\\EDAV>"}</span> {"whoami"}</div>
                 <div className="profile-chip"><div className="avatar" aria-hidden="true">ED</div><div><strong>{profile.name}</strong><p>{profile.shortHeadline[locale]} · {profile.location[locale]}</p></div></div>
-                <div className="terminal-line"><span>{"C:\\EDAV>"}</span> {"start desktop98"}</div>
+                <div className="terminal-line"><span>{"C:\\EDAV>"}</span> {"start edavos"}</div>
                 <p className="terminal-output">{page.hero.desktopNote}</p>
-                <DesktopLaunchButton/>
+                <Link className="experience-switch" href={href("os", locale)} prefetch={false}><Icon name="code"/> {common.openOs}</Link>
               </Window>
               <div className="floating-tag tag-code" aria-hidden="true">{"<automate />"}</div><div className="floating-tag tag-online" aria-hidden="true">{"● online"}</div>
             </div>
@@ -114,6 +103,5 @@ export function HomeView({ locale }: { locale: Locale }) {
 
         <section className="section-shell final-cta" aria-labelledby="cta-title"><div><p className="eyebrow">{page.finalCta.eyebrow}</p><h2 id="cta-title">{page.finalCta.title}</h2><p>{page.finalCta.copy}</p><ContactKit locale={locale} className="contact-kit-dark"/></div><Cta href={href("contact", locale)}>{page.finalCta.cta}</Cta></section>
       </div>
-    </PortfolioExperience>
   </>;
 }

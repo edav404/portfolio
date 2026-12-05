@@ -1,9 +1,9 @@
 /* ==========================================================================
    Capa de tokens (UI-03 · Fase 3)
    --------------------------------------------------------------------------
-   Tres niveles. Las reglas de globals.css y desktop.css solo leen tokens: no
+   Tres niveles. Las reglas de globals.css solo leen tokens: no
    hay colores, sombras ni z-index literales fuera de este archivo y de
-   theme-xp.css.
+   components/os/os.css (tokens --xp-* bajo .os-root).
 
    1. Primitivos (--c-*, escalas): la paleta y las escalas en bruto. No
       cambian entre temas.
@@ -17,11 +17,10 @@
             - [data-theme="classic"]:not([data-page="home"]) → interiores y 404
               con cromo 98 (antes: body sin .desktop-os ni .standard-home, con :has()).
               En la Fase 5 cambian los valores de este bloque, no los nombres.
-        · xp ................ escritorio (EDAV Desktop, clases .os-*), en
-                              theme-xp.css (antes: body con .desktop-os, con :has()).
+        · xp ................ EDAV OS (/os/): sus tokens --xp-* viven bajo .os-root en
+                              components/os/os.css, no aquí.
    Estructura (globals.css): .theme-root hace lo que antes hacía body (color,
-   fondo, tipografía, fondos ::before/::after) y html[data-os-open] bloquea el
-   scroll y oculta el shell mientras el escritorio está abierto.
+   fondo, tipografía, fondos ::before/::after).
 
    Contraste (A11Y-13): los pares texto/fondo corregidos llevan el ratio
    antes→después en el comentario del token.
@@ -55,13 +54,10 @@
   --c-navy-98: #001b78;
   --c-navy-classic: #000080;
   --c-chrome: #c0c0c0;
-  --c-chrome-light: #e6e6e6;
-  --c-chrome-shadow: #808080;
   --c-gray-600: #777;
   --c-gray-500: #888;
   --c-gray-400: #aaa;
   --c-gray-700: #3d3d3d;
-  --c-balloon: #ffffcc;
   --c-yellow-neon: #f6ff00;
   --c-magenta-neon: #ff2db2;
   --c-green-neon: #56ff91;
@@ -69,11 +65,6 @@
   --c-green-ok: #079044;
   --c-blue-luna-1: #1565d8;
   --c-blue-luna-2: #002d97;
-  --c-boot-ink: #b7c9f5;
-  --c-boot-bg: #010207;
-  --c-boot-hover: #174aab;
-  --c-boot-well: #020611;
-  --c-desktop-teal: #167f9f;
 
   /* Degradados primitivos reutilizados por varios temas */
   --gradient-98-primary: linear-gradient(var(--c-blue-luna-1), var(--c-blue-luna-2));
@@ -90,14 +81,6 @@
   --font-sans: var(--font-space-grotesk, "Space Grotesk"), "Segoe UI", sans-serif;
   --font-mono: var(--font-dm-mono, "DM Mono"), Consolas, monospace;
   --font-serif: serif;
-  --font-ui-98: Tahoma, "Segoe UI", sans-serif;
-  --font-ui-retro: Tahoma, Verdana, "MS Sans Serif", sans-serif;
-  --font-display-narrow: "Arial Narrow", Impact, sans-serif;
-  --font-narrow: "Arial Narrow", sans-serif;
-  --font-black: "Arial Black", sans-serif;
-  --font-arial: Arial, sans-serif;
-  /* Tamaños de UI del escritorio (8-12 px de la época) */
-  --text-os-2xs: 9px; --text-os-xs: 10px; --text-os-sm: 11px; --text-os-md: 12px; --text-os-lg: 14px;
 
   /* Radios (antes 21 valores; consolidados a ±2 px) */
   --radius-none: 0;
@@ -120,22 +103,6 @@
   /* Web */
   --z-header: 100;
   --z-skip-link: 1000;
-  /* Raíz del escritorio (portal en body, fixed): por encima de todo el shell público. */
-  --z-os-root: 2000;
-  /* Escritorio. Las ventanas usan z inline creciente (1…n) sin contexto aislado: los
-     iconos (5) y la etiqueta móvil (6) quedan por debajo de las ventanas ya enfocadas
-     (comportamiento actual, UI-04 se corrige en la Fase 4) y el cromo empieza en 9000
-     para quedar siempre encima de las ventanas. */
-  --z-os-icons: 5;
-  --z-os-mobile-label: 6;
-  --z-os-start-menu: 9000;
-  --z-os-taskbar: 9010;
-  --z-os-notification: 9020;
-  --z-os-context-menu: 9030;
-  --z-os-crt: 9040;
-  --z-os-skip-link: 9050;
-  --z-os-boot: 9060;
-  --z-os-assistant: 9070;
 
 }
 
@@ -224,7 +191,6 @@
   --shadow-online-ring-out: 0 0 0 8px rgba(53,196,107,0);
   --shadow-hero-halo: 0 0 0 60px rgba(34,87,231,.025), 0 0 0 120px rgba(34,87,231,.018);
   --hero-halo-border: rgba(34,87,231,.16);
-  --drop-icon: drop-shadow(1px 2px rgba(32,216,245,.3));
 
   /* Cabecera y navegación */
   --header-pad-y: 14px;
@@ -339,9 +305,6 @@
   --player-footer-rule: 1px solid #132e60;
 }
 
-/* 3a. Tema xp: vive en app/styles/theme-xp.css, importado desde desktop.css (que carga
-   desktop-shell.tsx), así solo se descarga con el escritorio (PERF-06). */
-
 /* --------------------------------------------------------------------------
    3b. Tema classic, páginas interiores y 404: cromo 98 sobre la web.
    La portada lleva data-page="home" en el mismo .theme-root y se queda con
@@ -405,8 +368,7 @@
    lee components/os/os.css (tokens semánticos --xp-* bajo .os-root) y los SVG de
    components/os/icons y logo.tsx. Paleta y medidas Luna "de referencia" (docs/
    arquitectura-os.md §5.1), propias y sin assets de Microsoft.
-   La escala z (§5.2) vive bajo .os-root, NO en :root: --z-os-taskbar, --z-os-icons
-   y otros ya existen arriba con los valores del overlay actual (hasta el corte O9).
+   La escala z (§5.2) vive bajo .os-root, NO en :root.
    ========================================================================== */
 :root {
   /* Barra de título activa (30 px): 0 / 8 / 40 / 88 / 100 % */

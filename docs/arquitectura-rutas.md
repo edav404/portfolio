@@ -38,7 +38,7 @@ Citas a la documentación de Next relativas a `node_modules/next/dist/docs/01-ap
 | `/classic/` | `/en/classic/` | `…/(site)/classic/` ×2 | classic | No (canonical → home, fuera del sitemap) | ○ | F5 |
 | `/os/` | `/en/os/` | `(es)/os/` / `(en)/en/os/` | xp | No (`noindex, follow`) | ○ | F4 |
 | `/os/proyectos/<slug>/` | `/en/os/projects/<slug>/` | `…/os/…/[slug]/` | xp | No | ● | F4 |
-| `/?view=retro` | `/en/?view=retro` | mismo HTML que `/` | classic + overlay xp | canonical `/` | ○ | existe; en F5, **307** a `/os/` |
+| `/?view=retro` | `/en/?view=retro` | mismo HTML que `/` | classic + overlay xp | canonical `/` | ○ | **307** a `/os/?view=retro` (hecho en O9, `lib/redirects.ts` `osRedirects`); sin la query, la portada sigue en 200 |
 | 404 | 404 bajo `/en/` | `(site)/[...missing]/page.tsx` + `(site)/not-found.tsx` por idioma | classic | `noindex` | ƒ (`force-dynamic`) | F3 |
 | `/api/*` | — | `api/*/route.ts` | — | No | ƒ | existen |
 | `/cv/*.pdf` | — | `cv/[file]/route.ts` | — | Sí | ● | existe |
@@ -86,7 +86,7 @@ export default async function Page({ params }: PageProps<"/en/projects/[slug]">)
 - `<html>` sin tema; tokens base en `:root`.
 - `(site)/layout.tsx`: `<div class="theme-root" data-theme="classic">` a altura completa. En F3 `classic` reproduce el aspecto actual; en F5 cambian los valores, no los nombres.
 - `os/layout.tsx` (F4): `data-theme="xp"`, `position: fixed; inset: 0`. Sustituye a `body:has(.desktop-os)`.
-- Overlay de `/?view=retro` (hasta F5): `createPortal(…, document.body)` con `data-theme="xp"`; bloqueo de scroll con `html[data-os-open]`, no `:has()`.
+- (Retirado en O9) Overlay de `/?view=retro`: `createPortal(…, document.body)` con `data-theme="xp"`; bloqueo de scroll con `html[data-os-open]`, no `:has()`.
 - Reglas: todo lo temático por custom properties en `[data-theme="…"]`; sin selectores descendientes del tipo `[data-theme] .x`; sin `:has()` para temas; temas no anidados; los portales llevan su propio `data-theme`.
 
 ### 2.2 Coste de cruzar layouts raíz
@@ -279,6 +279,8 @@ Variante híbrida medida (global + solo el catch-all EN):
 | Lote Codex/QA tras P8 | `/sobre-mi/` | texto visible (fuera del snapshot) | "jul de 2026 – dic de 2026" → "jul 2026 – dic 2026" (raya entre espacios finos U+2009) | Fechas cortas por idioma (QA O3, `formatPeriod`) |
 | Lote Codex/QA tras P8 | 404 EN (`/en/<ruta inexistente>/`) | texto visible tras hidratar (fuera del snapshot) | se quita "Versión en español" del cuerpo; el 404 ES no lo mostraba | Redundante con el selector de la cabecera (QA O1) |
 | P9 | 22 × `/en/…` (sitemap) | entradas nuevas | — → 200, `lang="en"`, canonical y `og:url` propios | El EN entra en el sitemap (22 → 44 URLs). Las 22 URLs ES y las 18 redirecciones no cambian en ningún campo medido |
+| O9 | `/`, `/en/` | texto visible (fuera del snapshot) | botón «Abrir EDAV Desktop 98» → enlace real «Abrir EDAV OS» a `/os/` (`/en/os/`) con `prefetch={false}`; pie: «Modo escritorio (EDAV OS)» como enlace a `/os/` | Corte O9 |
+| O9 | `/?view=retro`, `/en/?view=retro` | status, Location | 200 (overlay) → 307 a `/os/?view=retro` y `/en/os/?view=retro` | Corte O9 (fuera del snapshot; `scripts/smoke-routes.mjs` bloque 8) |
 
 Sin más cambios en status, `Location`, `lang`, `<title>` ni canonical de las 22 URLs del sitemap ni de las 18 redirecciones. La portada conserva su título absoluto (62 caracteres, excepción deliberada). En P4 el texto visible (y `aria-label`/`alt`/`placeholder`/`title`) de las 23 páginas medidas es idéntico al de P3. `npm run smoke` lo vigila contra el servidor standalone (CI incluido).
 

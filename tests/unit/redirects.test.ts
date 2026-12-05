@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { posts } from "@/content/posts";
 import { projects } from "@/content/projects";
-import { wordpressRedirects } from "@/lib/redirects";
+import { osRedirects, wordpressRedirects } from "@/lib/redirects";
 
 const sources = wordpressRedirects.map((redirect) => redirect.source);
 const destinations = wordpressRedirects.map((redirect) => redirect.destination);
@@ -58,5 +58,22 @@ describe("redirecciones de WordPress", () => {
 
   it("/blog/ no se redirige (coincide con la ruta nueva)", () => {
     expect(sources).not.toContain("/blog/");
+  });
+});
+
+describe("`?view=retro` redirige al SO (O9)", () => {
+  it("307 temporal, solo con view=retro, de la portada ES y EN a /os/ y /en/os/", () => {
+    expect(osRedirects).toEqual([
+      { source: "/", has: [{ type: "query", key: "view", value: "retro" }], destination: "/os/", permanent: false },
+      { source: "/en/", has: [{ type: "query", key: "view", value: "retro" }], destination: "/en/os/", permanent: false },
+    ]);
+  });
+
+  it("no pisa las redirecciones de WordPress ni sus orígenes", () => {
+    for (const { source } of osRedirects) expect(sources).not.toContain(source);
+  });
+
+  it("los destinos son rutas del SO con barra final (sin barra, 308 extra)", () => {
+    for (const { destination } of osRedirects) expect(destination).toMatch(/^(\/en)?\/os\/$/);
   });
 });

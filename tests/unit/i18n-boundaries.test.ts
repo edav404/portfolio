@@ -98,9 +98,9 @@ function jsxLiterals(code: string): string[] {
   return found;
 }
 
-// El escritorio (portada y `/en/?view=retro`) también: sus textos llegan de `ui.os` por props.
+// El asistente del SO (components/desktop) también: sus textos llegan de `ui.os` por props.
 const viewFiles = [...walk(join(root, "components/views")), ...walk(join(root, "components/desktop")), ...walk(join(root, "components/shell"))]
-  .concat(["header.tsx", "footer.tsx", "portfolio-experience.tsx", "contact-form.tsx", "music-widget.tsx"].map((name) => join(root, "components", name)));
+  .concat(["header.tsx", "footer.tsx", "contact-form.tsx", "music-widget.tsx"].map((name) => join(root, "components", name)));
 
 describe("sin literales de texto en el JSX", () => {
   it.each(viewFiles.map((file) => [norm(file), file] as const))("%s", (_name, file) => {
