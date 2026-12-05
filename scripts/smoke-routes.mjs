@@ -4,6 +4,8 @@
  * `node .next/standalone/server.js`, como en el Dockerfile). Sin dependencias: `fetch` nativo.
  *
  * Uso: node scripts/smoke-routes.mjs [baseUrl]      (por defecto http://127.0.0.1:3111)
+ * También contra producción: `npm run smoke -- https://edav.com.co`. Las redirecciones absolutas al dominio real
+ * y las URLs absolutas del sitemap se reducen a su ruta y se piden siempre a `baseUrl`; no envía nada salvo GET.
  *
  * Comprueba (docs/arquitectura-rutas.md §5 P2 y §9.3):
  * - cada <loc> del sitemap responde 200, HTML con su lang, sin redirección ni noindex, canonical y
@@ -26,12 +28,14 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const base = (process.argv[2] || "http://127.0.0.1:3111").replace(/\/+$/, "");
+const target = process.argv.slice(2).find((arg) => /^https?:\/\//.test(arg)) ?? "http://127.0.0.1:3111";
+const base = target.replace(/\/+$/, "");
+const headers = { "user-agent": "edav-smoke/1.0" };
 const failures = [];
 const check = (ok, message) => { if (!ok) failures.push(message); };
 
 async function get(path) {
-  const response = await fetch(base + path, { redirect: "manual" });
+  const response = await fetch(base + path, { redirect: "manual", headers });
   const type = response.headers.get("content-type") ?? "";
   const html = type.includes("text/html") ? await response.text() : (await response.arrayBuffer(), "");
   return { status: response.status, location: response.headers.get("location"), html };
@@ -50,7 +54,7 @@ const publication = await readFile(resolve(root, "content/publication.ts"), "utf
 const enPublished = /publishedLocales[^=]*=\s*\[[^\]]*"en"/.test(publication);
 const sitemap = await get("/sitemap.xml");
 check(sitemap.status === 200, `/sitemap.xml → ${sitemap.status}`);
-const xml = await (await fetch(`${base}/sitemap.xml`)).text();
+const xml = await (await fetch(`${base}/sitemap.xml`, { headers })).text();
 const blocks = [...xml.matchAll(/<url>([\s\S]*?)<\/url>/g)].map((match) => match[1]);
 const sitemapAlternates = new Map(blocks.map((block) => [
   block.match(/<loc>([^<]+)<\/loc>/)[1].trim(),

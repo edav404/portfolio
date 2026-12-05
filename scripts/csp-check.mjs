@@ -5,6 +5,7 @@
  * /os/ ejercita el asistente (ClippyJS), el audio y el protector de pantalla.
  *
  * Uso:  node scripts/csp-check.mjs [baseUrl] [--serve]
+ * Remoto: `node scripts/csp-check.mjs https://edav.com.co` (sin --serve; --serve solo vale con una URL local).
  *   --serve   arranca `.next/standalone/server.js` en 127.0.0.1:3131 (copia `public` y `.next/static`) y lo detiene.
  * Navegador: E2E_BROWSER (o Edge/Chrome del sistema); E2E_NO_SANDBOX añade --no-sandbox. Código 1 si hay violaciones
  * o si la cabecera no es `Content-Security-Policy` (enforcement), salvo con CSP_ALLOW_REPORT_ONLY=1.
@@ -19,6 +20,7 @@ const root = process.env.E2E_ROOT ?? resolve(dirname(fileURLToPath(import.meta.u
 const args = process.argv.slice(2);
 const serve = args.includes("--serve");
 const base = (args.find((a) => a.startsWith("http")) ?? "http://127.0.0.1:3131").replace(/\/+$/, "");
+if (serve && !/^https?:\/\/(127\.0\.0\.1|localhost)(:|\/|$)/.test(base)) { console.error("--serve solo es compatible con una URL local (127.0.0.1 o localhost)."); process.exit(1); }
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 let server = null;
