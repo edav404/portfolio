@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 
 type MetadataModule = typeof import("@/lib/metadata");
@@ -56,6 +58,21 @@ describe("buildMetadata", () => {
     const meta = project();
     expect(meta.openGraph?.images).toEqual([{ url: "https://edav.com.co/img/cia.png", alt: "CIA SUR" }]);
     expect(meta.twitter?.images).toEqual([{ url: "https://edav.com.co/img/cia.png", alt: "CIA SUR" }]);
+  });
+
+  it("sin imagen propia usa la imagen por defecto del idioma, con alt y tamaño", () => {
+    const es = m.buildMetadata({ route: "home", locale: "es", title: "t", description: "d" });
+    expect(es.openGraph?.images).toEqual([expect.objectContaining({ url: "https://edav.com.co/og/default-es.png", width: 1200, height: 630, alt: expect.stringContaining("Emmanuel Dávila") })]);
+    expect(es.twitter?.images).toEqual(es.openGraph?.images);
+    const en = m.buildMetadata({ route: "home", locale: "en", title: "t", description: "d" });
+    expect(en.openGraph?.images).toEqual([expect.objectContaining({ url: "https://edav.com.co/og/default-en.png", width: 1200, height: 630 })]);
+  });
+
+  it("los PNG por defecto existen y miden 1200×630", () => {
+    for (const locale of ["es", "en"] as const) {
+      const buf = readFileSync(join(process.cwd(), "public", "og", `default-${locale}.png`));
+      expect([buf.readUInt32BE(16), buf.readUInt32BE(20)]).toEqual([1200, 630]);
+    }
   });
 
   it("hreflang ES/EN con x-default = ES y og:locale:alternate (P9)", () => {
