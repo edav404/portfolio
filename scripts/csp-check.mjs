@@ -82,8 +82,8 @@ async function visit(b, path, extra) {
   const notes = [];
   if (extra) notes.push(...(await extra(b)));
   const violations = JSON.parse(await b.ev("JSON.stringify(window.__csp ?? [])"));
-  // Sin claves de Last.fm en local /api/lastfm/ responde 502: es un error HTTP, no de la CSP.
-  const problems = [...violations.map((v) => `[csp] ${v}`), ...b.logs.filter((l) => !/status of 502 .*\/api\/lastfm\//.test(l))];
+  // Sin claves de Last.fm /api/lastfm/ responde 502 (local) o 503 (CI): es un error HTTP, no de la CSP.
+  const problems = [...violations.map((v) => `[csp] ${v}`), ...b.logs.filter((l) => !/status of 50[23] .*\/api\/lastfm\//.test(l))];
   if (problems.length) failed = true;
   results.push({ path, ok: problems.length === 0, notes, problems });
 }
