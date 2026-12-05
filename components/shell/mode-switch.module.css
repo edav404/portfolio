@@ -1,7 +1,6 @@
 /* Guiño Y2K discreto: píldora con borde discontinuo y tipografía mono; solo lee tokens existentes. */
-/* Tras el menú en escritorio; en móvil (menú plegado) se pega al botón del menú, sin entrar en él. */
+/* Último en el DOM: tras el menú en escritorio y tras el botón del menú en móvil (mismo orden visual). */
 .slot { margin-left: .5rem; }
-@media (max-width: 900px) { .slot { margin-left: auto; margin-right: .5rem; } }
 .link {
   position: relative;
   display: inline-flex;

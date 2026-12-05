@@ -294,6 +294,9 @@
 /* Mensajes del envío sin JavaScript: ocultos salvo que la URL apunte a ellos (`#estado-…`). */
 .form-status-target { display: none; }
 .form-status-target:target { display: block; }
+.form-status-target:focus { outline: none; }
+/* Con JavaScript el mensaje vive en la región `role="status"`: los párrafos `:target` nunca se muestran. */
+.contact-form.is-hydrated .form-status-target { display: none; }
 .not-found { min-height: 70vh; display: grid; place-items: center; align-content: center; padding-block: 4rem; }
 .error-code { color: transparent; font: 700 clamp(7rem, 22vw, 15rem)/.8 var(--font-mono); -webkit-text-stroke: 2px var(--color-border-accent); }
 .error-panel { width: min(680px, 100%); margin-top: -1.5rem; background: var(--color-surface); }
@@ -318,7 +321,7 @@
   .main-nav.is-open { display: grid; }
   .main-nav a { padding: .9rem; }
   .main-nav .nav-cta { margin: .5rem 0 0; text-align: center; }
-  .menu-button { display: grid; place-items: center; order: 1; }
+  .menu-button { display: grid; place-items: center; margin-left: auto; }
   .hero-grid { grid-template-columns: 1fr; }
   .section-heading { grid-template-columns: 1fr; gap: 1rem; }
   .testimonials-grid { grid-template-columns: 1fr 1fr; }

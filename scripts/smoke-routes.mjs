@@ -189,9 +189,10 @@ check(notFoundSwitch?.href === "/en/" && notFoundSwitch?.lang === "en", `/no-exi
 
 // 7) SO (Fase 4, docs/arquitectura-os.md §1.6): 200, noindex, canonical y og:url propios, sin hreflang
 // ni og:locale:alternate, fuera del sitemap y con enlaces reales a los proyectos autorizados.
-// Slug autorizado conocido (osProjectSlugs: casos de estudio con portada).
+// Slug autorizado conocido (osProjectSlugs: todo el catálogo publicado; los proyectos sin captura usan placeholder).
 const osSlug = "cia-sur";
-const osPages = [["/os/", "es"], ["/en/os/", "en"], [`/os/proyectos/${osSlug}/`, "es"], [`/en/os/projects/${osSlug}/`, "en"]];
+// vaulto usa portada placeholder (Fase 5, I5): también es una ventana publicada.
+const osPages = [["/os/", "es"], ["/en/os/", "en"], [`/os/proyectos/${osSlug}/`, "es"], [`/en/os/projects/${osSlug}/`, "en"], ["/os/proyectos/vaulto/", "es"], ["/en/os/projects/vaulto/", "en"]];
 for (const [path, expectedLang] of osPages) {
   const page = await get(path);
   check(page.status === 200, `${path} → ${page.status}`);
@@ -207,8 +208,8 @@ for (const [path, expectedLang] of osPages) {
 for (const [path, prefix] of [["/os/", "/os/proyectos/"], ["/en/os/", "/en/os/projects/"]]) {
   check((await get(path)).html.includes(`href="${prefix}${osSlug}/"`), `${path}: sin enlace real a ${prefix}${osSlug}/`);
 }
-// Slug fuera del catálogo (vaulto existe en content/projects.ts pero no tiene portada) y rutas inexistentes bajo /os/: 404 con noindex y sin canonical.
-for (const path of ["/os/proyectos/no-existe/", "/en/os/projects/no-existe/", "/os/proyectos/vaulto/", "/en/os/projects/vaulto/", "/os/no-existe/", "/en/os/no-existe/"]) {
+// Slug fuera del catálogo y rutas inexistentes bajo /os/: 404 con noindex y sin canonical.
+for (const path of ["/os/proyectos/no-existe/", "/en/os/projects/no-existe/", "/os/no-existe/", "/en/os/no-existe/"]) {
   const page = await get(path);
   check(page.status === 404, `${path} → ${page.status} (se esperaba 404)`);
   check(/<meta name="robots" content="noindex"/.test(page.html), `${path}: sin noindex`);

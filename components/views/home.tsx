@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { Icon } from "@/components/icons";
 import { MusicWidget } from "@/components/music-widget";
+import { ModeLink } from "@/components/shell/mode-link";
 import { ContactKit, Cta, JsonLd, Panel, ProjectCard, SectionHeading, Window } from "@/components/ui";
 import { experience, experienceSince } from "@/content/experience";
 import { pageFor } from "@/content/pages";
@@ -15,6 +16,7 @@ import type { Locale } from "@/content/types";
 import { format, uiFor } from "@/content/ui";
 import { formatPeriod } from "@/lib/i18n/format";
 import { buildMetadata, defaultTitle } from "@/lib/metadata";
+import { modeIndex } from "@/lib/mode-index";
 
 /** La portada conserva su título absoluto (nombre + posicionamiento, CNT-01). */
 export function homeMetadata(locale: Locale) {
@@ -75,7 +77,7 @@ export function HomeView({ locale }: { locale: Locale }) {
             <div className="profile-chip"><div className="avatar" aria-hidden="true">ED</div><div><strong>{profile.name}</strong><p>{profile.shortHeadline[locale]} · {profile.location[locale]}</p><p className="status-pill">{profile.availability[locale]}</p></div></div>
             <div className="terminal-line"><span>{"C:\\EDAV>"}</span> {"start edavos"}</div>
             <p className="terminal-output">{page.hero.desktopNote}</p>
-            <Link className="experience-switch" href={href("os", locale)} prefetch={false}><Icon name="code"/> {common.openOs}</Link>
+            <ModeLink className="experience-switch" index={modeIndex(locale)} locale={locale}><Icon name="code"/> {common.openOs}</ModeLink>
           </Window>
         </div>
       </div>
