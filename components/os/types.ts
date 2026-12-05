@@ -4,6 +4,7 @@
  */
 import type { Ownership, ProjectKind } from "@/content/projects";
 import type { Resolved, Ui } from "@/content/ui";
+import type { ModeIndex } from "@/lib/mode";
 import type { OsCredit } from "@/lib/os/credits";
 import type { ContactFormCopy } from "@/components/contact-form";
 import type { MusicCopy } from "@/components/music-widget";
@@ -57,4 +58,6 @@ export type OsHrefs = {
   /** Destino del selector de idioma si la ruta actual no está en el índice. */
   languageFallback: string;
   otherLocale: "es" | "en";
+  /** Equivalencias web ↔ SO (lib/mode-index.ts): `toWeb` da la página web de la ruta actual del SO. */
+  mode: ModeIndex;
 };

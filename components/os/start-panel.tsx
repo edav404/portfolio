@@ -9,6 +9,8 @@ import { OsGlyph, XpIcon } from "./icons";
 import { EdavLogo } from "./logo";
 import { useOsCommands, useOsPrefs } from "./os-commands";
 import { useOsActions, useOsStatic } from "./os-context";
+import { usePathname } from "next/navigation";
+import { modeTarget, rememberMode } from "@/lib/mode";
 import { usePocket } from "./use-pocket";
 
 export const START_PANEL_ID = "os-start-panel";
@@ -34,6 +36,8 @@ export function StartPanel({ open, onClose, buttonRef, languageHref }: Props) {
   const { switchUser } = useOsCommands();
   const { displayName } = useOsPrefs();
   const pocket = usePocket();
+  const pathname = usePathname();
+  const webHref = modeTarget(pathname ?? "", hrefs.otherLocale === "en" ? "es" : "en", hrefs.mode, "web");
   const panelRef = useRef<HTMLDivElement>(null);
   const [all, setAll] = useState(false);
   const allButtonRef = useRef<HTMLButtonElement>(null);
@@ -147,8 +151,8 @@ export function StartPanel({ open, onClose, buttonRef, languageHref }: Props) {
           <XpIcon name="welcome"/>
           <span className="xp-start__item-title">{copy.boot.switchUser}</span>
         </button>
-        <Link className="xp-start__item" href={hrefs.home} prefetch={false} onClick={() => onClose(false)}>
-          <XpIcon name="help"/>
+        <Link className="xp-start__item" href={webHref} prefetch={false} onClick={() => { rememberMode("web"); onClose(false); }}>
+          <XpIcon name="web"/>
           <span className="xp-start__item-title">{copy.start.webView}</span>
         </Link>
         <Link className="xp-start__item" href={languageHref} prefetch={false} hrefLang={hrefs.otherLocale} lang={hrefs.otherLocale} onClick={() => onClose(false)}>

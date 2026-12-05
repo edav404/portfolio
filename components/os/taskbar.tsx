@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { format } from "@/content/format";
+import { modeTarget, rememberMode } from "@/lib/mode";
 import { activeId, taskbarIds, type OsState } from "@/lib/os/window-reducer";
 import type { Prefs } from "@/lib/os/prefs";
 import { iconFor } from "./app-meta";
@@ -70,6 +71,7 @@ export const Taskbar = memo(function Taskbar({ state, prefs, onPref }: Props) {
   // eslint-disable-next-line react-hooks/exhaustive-deps -- `idsKey` resume `rovingIds`
   const keys = useMemo(() => ["start", ...rovingIds], [idsKey]);
   const roving = useRoving(keys, "horizontal");
+  const webHref = modeTarget(pathname ?? "", hrefs.otherLocale === "en" ? "es" : "en", hrefs.mode, "web");
   const languageHref = hrefs.languageIndex[pathname ?? ""] ?? hrefs.languageFallback;
 
   const closeStart = useCallback((restoreFocus: boolean) => {
@@ -168,6 +170,9 @@ export const Taskbar = memo(function Taskbar({ state, prefs, onPref }: Props) {
         <Link className="xp-tray__btn" href={languageHref} prefetch={false} hrefLang={hrefs.otherLocale} lang={hrefs.otherLocale}>
           <OsGlyph name="language"/>
           <span>{copy.start.language}</span>
+        </Link>
+        <Link className="xp-tray__btn" href={webHref} prefetch={false} aria-label={copy.start.webView} title={copy.start.webView} onClick={() => rememberMode("web")}>
+          <OsGlyph name="web"/>
         </Link>
         <button type="button" className="xp-tray__btn" aria-label={copy.taskbar.sound} aria-pressed={prefs.sound} onClick={() => onPref({ sound: !prefs.sound })}>
           <OsGlyph name={prefs.sound ? "volume" : "volume-off"}/>

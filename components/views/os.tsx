@@ -14,6 +14,7 @@ import type { Locale } from "@/content/types";
 import { format, roleInSentence } from "@/content/format";
 import { uiFor } from "@/content/ui";
 import { languageIndex } from "@/lib/i18n/pages";
+import { modeIndex } from "@/lib/mode-index";
 import { resolveCredits } from "@/lib/os/credits";
 import { buildMetadata } from "@/lib/metadata";
 import { isOsPath } from "@/lib/os/window-url";
@@ -107,6 +108,7 @@ export function OsLayoutView({ locale, children }: { locale: Locale; children: R
     languageIndex: osLanguageIndex(locale),
     languageFallback: hrefFor({ route: "os" }, other),
     otherLocale: other,
+    mode: modeIndex(locale),
   };
   const noscript = (
     <noscript>

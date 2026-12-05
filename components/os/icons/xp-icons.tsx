@@ -20,12 +20,22 @@ export type XpIconName =
   | "trash" // Papelera (opcional)
   | "cv"
   | "about"
-  | "help";
+  | "help"
+  | "web"; // Vista web (globo)
 
 const stroke = { stroke: ico.line, strokeWidth: 1, strokeLinejoin: "round", strokeLinecap: "round" } as const;
 const drop = <ellipse cx="16" cy="29" rx="11" ry="1.8" fill={ico.shadow} />;
 
 const art: Record<XpIconName, ReactNode> = {
+  web: (
+    <>
+      {drop}
+      <circle cx="16" cy="15" r="12" fill={ico.blue} {...stroke} />
+      <path d="M9 8.5c2-1.4 4.5-1.2 5.5.4s-.4 2.4-1.8 3.2-.6 2.8-2.4 3.4-3.2-1.4-3.6-3.6a8.5 8.5 0 0 1 2.3-3.4zM19 18.5c2-.6 4.2.4 4.6 2.2s-1 3.4-2.8 3.8-3-.8-3-2.6.2-2.9 1.2-3.4z" fill={ico.green} />
+      <path d="M16 3c-4 3.5-4 20.5 0 24M16 3c4 3.5 4 20.5 0 24M4.5 15h23" fill="none" stroke={ico.line} strokeWidth=".8" opacity=".5" />
+      <path d="M8 6.5c3-2.4 8-2.6 11-.6-4 .2-8 2-11 .6z" fill={ico.blueLight} opacity=".7" />
+    </>
+  ),
   mine: (
     <>
       {drop}

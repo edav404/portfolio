@@ -93,6 +93,16 @@ export const ui = {
     dismiss: { es: "Cerrar aviso", en: "Dismiss" },
   },
 
+  /** Interruptor entre el modo web y el escritorio (EDAV OS). */
+  mode: {
+    toDesktop: { es: "Modo escritorio", en: "Desktop mode" },
+    toDesktopLabel: { es: "Abrir esta página en el modo escritorio (EDAV OS)", en: "Open this page in desktop mode (EDAV OS)" },
+    toWeb: { es: "Vista web", en: "Website view" },
+    toWebLabel: { es: "Abrir esta página en la vista web", en: "Open this page in the website view" },
+    viewInDesktop: { es: "Ver en el escritorio", en: "View on the desktop" },
+    continueDesktop: { es: "Continuar en el escritorio →", en: "Continue on the desktop →" },
+  },
+
   footer: {
     eyebrow: { es: "edav · Medellín", en: "edav · Medellín" },
     contactKit: { es: "Contacto directo y CV", en: "Direct contact and CV" },

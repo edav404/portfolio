@@ -19,7 +19,8 @@ export type OsGlyphName =
   | "language"
   | "start"
   | "crt"
-  | "assistant";
+  | "assistant"
+  | "web";
 
 const line = { fill: "none", stroke: "currentColor", strokeLinecap: "square", strokeLinejoin: "miter" } as const;
 
@@ -83,6 +84,17 @@ const art = {
       <>
         <circle cx="8" cy="8" r="6" {...line} strokeWidth="1.4" />
         <path d="M2 8h12M8 2c-2.5 2-2.5 10 0 12M8 2c2.5 2 2.5 10 0 12" {...line} strokeWidth="1.2" />
+      </>
+    ),
+  },
+  /* Ventana de navegador: Vista web */
+  web: {
+    box: "0 0 16 16",
+    node: (
+      <>
+        <rect x="1.5" y="2.5" width="13" height="11" rx=".8" {...line} strokeWidth="1.4" strokeLinejoin="round" />
+        <path d="M1.5 5.8h13" {...line} strokeWidth="2" />
+        <path d="M5 9.5h6" {...line} strokeWidth="1.2" />
       </>
     ),
   },

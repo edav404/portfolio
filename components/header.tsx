@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { Icon } from "@/components/icons";
 import { LanguageSwitch, type LanguageSwitchProps } from "@/components/shell/language-switch";
+import { ModeSwitch, type ModeSwitchProps } from "@/components/shell/mode-switch";
 
 /** Textos ya resueltos por el servidor (SiteShell): el cliente no importa content/ui.ts. */
 export type HeaderCopy = {
@@ -28,9 +29,11 @@ export type HeaderProps = {
   links: { href: string; label: string }[];
   /** Selector de idioma (equivalencias calculadas en el servidor). */
   language: Omit<LanguageSwitchProps, "className" | "onNavigate">;
+  /** Interruptor al modo escritorio (siempre visible, también en móvil: va fuera del menú plegable). */
+  mode: Omit<ModeSwitchProps, "onNavigate">;
 };
 
-export function Header({ copy, homeHref, contactHref, cvHref, links, language }: HeaderProps) {
+export function Header({ copy, homeHref, contactHref, cvHref, links, language, mode }: HeaderProps) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const close = () => setOpen(false);
@@ -43,10 +46,6 @@ export function Header({ copy, homeHref, contactHref, cvHref, links, language }:
           <span className="brand-mark">ED</span>
           <span><strong>{copy.brandName}</strong><small>{copy.brandTagline}</small></span>
         </Link>
-        <button className="menu-button" type="button" aria-expanded={open} aria-controls="main-navigation" onClick={() => setOpen(!open)}>
-          <Icon name={open ? "x" : "menu"} />
-          <span className="sr-only">{open ? copy.closeMenu : copy.openMenu}</span>
-        </button>
         <nav id="main-navigation" className={open ? "main-nav is-open" : "main-nav"} aria-label={copy.mainNav}>
           {links.map(({ href, label }) => {
             const active = href === homeHref ? pathname === homeHref : pathname.startsWith(href);
@@ -56,6 +55,11 @@ export function Header({ copy, homeHref, contactHref, cvHref, links, language }:
           <a className="nav-cv" href={cvHref} aria-label={copy.downloadCvPdf} type="application/pdf" onClick={close}><Icon name="download" />{copy.cv}</a>
           <Link className="nav-cta" href={contactHref} onClick={close}>{copy.startProject}</Link>
         </nav>
+        <ModeSwitch {...mode}/>
+        <button className="menu-button" type="button" aria-expanded={open} aria-controls="main-navigation" onClick={() => setOpen(!open)}>
+          <Icon name={open ? "x" : "menu"} />
+          <span className="sr-only">{open ? copy.closeMenu : copy.openMenu}</span>
+        </button>
       </div>
     </header>
   );
