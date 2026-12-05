@@ -38,7 +38,7 @@ pueden cerrarse al exterior; el detalle de cada montaje está en [`seguridad-pro
 5. **Domains:** `https://edav.com.co,https://www.edav.com.co`.
 6. **Redirección www → apex:** en *Configuration → General → Direction*, elegir **Redirect to non-www**.
 7. **Health Check:** habilitar, path `/api/health/`, puerto `3000`.
-8. Activar **Auto Deploy** para que cada push a `main` despliegue.
+8. Activar **Auto Deploy** para que cada push a `main` despliegue. Es el **único disparador** tras un merge: después se usa `npm run deploy -- --verify-only` (espera la salud y purga Cloudflare sin disparar nada). `npm run deploy` sin flags queda para redeploys manuales; ver [`despliegue-fase6.md`](./despliegue-fase6.md) §3.
 
 ## 4. Variables de entorno
 

@@ -40,3 +40,56 @@ export function redact(text, secrets) {
   for (const secret of secrets) if (secret && secret.length >= 4) out = out.split(secret).join("******");
   return out;
 }
+
+const isLocalHost = (hostname) => hostname === "localhost" || hostname === "127.0.0.1";
+
+/**
+ * Valida un origen http(s) sin credenciales, ruta, query ni fragmento. https obligatorio salvo localhost/127.0.0.1.
+ * Devuelve el origen normalizado o `null` (nunca el texto de entrada).
+ */
+export function validateOrigin(input) {
+  let url;
+  try { url = new URL(String(input)); } catch { return null; }
+  if (url.protocol !== "https:" && !(url.protocol === "http:" && isLocalHost(url.hostname))) return null;
+  if (url.username || url.password || url.search || url.hash || !["", "/"].includes(url.pathname)) return null;
+  if (/[?#]/.test(String(input)) ) return null; // `?` o `#` vacíos también cuentan
+  return url.origin;
+}
+
+/** Minutos de espera → milisegundos; `null` si no es un número finito > 0 (máx. 24 h). */
+export function parseTimeoutMin(value) {
+  const text = String(value ?? "").trim();
+  if (!/^\d+(\.\d+)?$/.test(text)) return null;
+  const minutes = Number(text);
+  return Number.isFinite(minutes) && minutes > 0 && minutes <= 1440 ? minutes * 60_000 : null;
+}
+
+const NETWORK_CODES = new Set(["ECONNREFUSED", "ENOTFOUND", "ETIMEDOUT", "ECONNRESET", "EAI_AGAIN", "EHOSTUNREACH", "ENETUNREACH", "CERT_HAS_EXPIRED", "DEPTH_ZERO_SELF_SIGNED_CERT", "UND_ERR_CONNECT_TIMEOUT"]);
+
+/** Código de red controlado de un error de `fetch`; si no está en la lista blanca, «error de red». Nunca `error.message`. */
+export function networkErrorCode(error) {
+  if (error?.name === "TimeoutError" || error?.name === "AbortError") return "tiempo agotado";
+  const code = error?.cause?.code ?? error?.code;
+  return typeof code === "string" && NETWORK_CODES.has(code) ? code : "error de red";
+}
+
+/** `deployment_uuid` de Coolify: alfanumérico y guiones, 8–64 caracteres. */
+export function isValidDeploymentUuid(value) {
+  return typeof value === "string" && /^[A-Za-z0-9-]{8,64}$/.test(value);
+}
+
+const STATUS_MESSAGES = { queued: "en cola", in_progress: "en curso", running: "en curso", finished: "terminado", success: "terminado" };
+
+/** Clasifica el estado de Coolify: `{ kind: "pending"|"done"|"failed"|"unknown", message }` con textos locales (sin eco). */
+export function classifyStatus(raw) {
+  const status = String(raw ?? "").toLowerCase();
+  if (status === "finished") return { kind: "done", message: STATUS_MESSAGES.finished };
+  if (/^(failed|error|cancelled)/.test(status)) return { kind: "failed", message: "fallido o cancelado" };
+  if (status in STATUS_MESSAGES) return { kind: "pending", message: STATUS_MESSAGES[status] };
+  return { kind: "unknown", message: "estado no reconocido" };
+}
+
+/** Salud sana: HTTP 200 exacto (sin seguir redirecciones) y JSON `{ status: "ok" }`. */
+export function isHealthy(httpStatus, body) {
+  return httpStatus === 200 && body !== null && typeof body === "object" && body.status === "ok";
+}

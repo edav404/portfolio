@@ -27,7 +27,7 @@ const fixture: CaseStudyContent = {
 };
 const labels = { nav: "En este caso", problem: "Problema", role: "Mi rol", decisions: "Decisiones clave", stack: "Stack", results: "Resultados", learnings: "Aprendizajes", gallery: "Galería" };
 
-describe("caseStudy de los proyectos reales (vacío hasta la entrevista)", () => {
+describe("caseStudy de los proyectos reales (si existe, es válido)", () => {
   const withCase = projects.filter((project) => project.caseStudy);
 
   it("si existe, ningún campo está vacío en es/en, hay decisiones y la galería es válida", () => {
@@ -48,7 +48,8 @@ describe("caseStudy de los proyectos reales (vacío hasta la entrevista)", () =>
 
 describe("helpers con fixture", () => {
   it("caseStudyOf/hasCaseStudy: sin caso devuelven undefined/false", () => {
-    expect(caseStudyOf("vaulto")).toBeUndefined();
+    expect(caseStudyOf({})).toBeUndefined();
+    expect(caseStudyOf({ caseStudy: undefined })).toBeUndefined();
     expect(hasCaseStudy({})).toBe(false);
     expect(caseStudyOf({ caseStudy: fixture })).toBe(fixture);
     expect(hasCaseStudy({ caseStudy: fixture })).toBe(true);
@@ -62,8 +63,15 @@ describe("helpers con fixture", () => {
     expect(localizeCaseStudy(fixture, "es").decisions[0].title).toBe("Decisión A");
   });
 
-  it("el detalle del SO no incluye caseStudy cuando el proyecto no lo tiene", () => {
-    for (const project of projects) expect(osProjectDetail(project.slug, "es")).not.toHaveProperty("caseStudy");
+  it("el detalle del SO tiene caseStudy si y solo si el modelo lo tiene, en ES y EN", () => {
+    for (const project of projects) {
+      for (const locale of locales) {
+        const detail = osProjectDetail(project.slug, locale);
+        if (!detail) continue; // fuera del catálogo autorizado del SO
+        expect("caseStudy" in detail, `${project.slug}/${locale}`).toBe(hasCaseStudy(project));
+        if (project.caseStudy) expect(detail.caseStudy).toEqual(localizeCaseStudy(project.caseStudy, locale));
+      }
+    }
   });
 });
 

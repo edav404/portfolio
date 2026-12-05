@@ -28,8 +28,17 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const target = process.argv.slice(2).find((arg) => /^https?:\/\//.test(arg)) ?? "http://127.0.0.1:3111";
-const base = target.replace(/\/+$/, "");
+const cliArg = process.argv[2];
+let base = "http://127.0.0.1:3111"; // solo si no se pasa argumento
+if (cliArg !== undefined) {
+  let parsed;
+  try { parsed = new URL(cliArg); } catch { parsed = null; }
+  if (!parsed || !/^https?:$/.test(parsed.protocol) || parsed.username || parsed.password) {
+    console.error("✗ El argumento no es una URL http(s) válida (se esperaba p. ej. https://edav.com.co).");
+    process.exit(1);
+  }
+  base = cliArg.replace(/\/+$/, "");
+}
 const headers = { "user-agent": "edav-smoke/1.0" };
 const failures = [];
 const check = (ok, message) => { if (!ok) failures.push(message); };

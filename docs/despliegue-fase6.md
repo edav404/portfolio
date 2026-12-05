@@ -19,6 +19,7 @@ CF_API_TOKEN=<token con permiso Cache Purge limitado a la zona>
 - **UUID:** abrir la aplicación en Coolify; está en la URL (`/project/.../application/<uuid>`) y en la pestaña de configuración.
 - **Cloudflare:** el token solo necesita *Zone → Cache Purge → Purge*, restringido a la zona de `edav.com.co`.
 - Prueba en seco: `npm run deploy -- --dry-run` (muestra los pasos con el token enmascarado y no llama a nada).
+- `COOLIFY_URL` debe ser `https://` (http solo con `localhost`/`127.0.0.1`, para pruebas) y sin credenciales, ruta, query ni fragmento: el script se niega antes de enviar el token. `--site` se valida igual y los errores nunca repiten lo escrito; los fallos de red solo muestran la operación y un código (`ECONNREFUSED`, `ENOTFOUND`…).
 
 ## 2. Variables a revisar en Coolify
 
@@ -35,11 +36,15 @@ No hace falta `CSP_REPORT_ONLY`: la CSP sale en enforcement.
 
 ## 3. Orden de salida
 
+**Un solo disparador: el Auto Deploy de Coolify al fusionar en `main`** (ver [`despliegue-coolify.md`](./despliegue-coolify.md) §3). `npm run deploy` sin flags NO se usa tras un merge (dispararía un segundo despliegue).
+
 1. PR `fase/5-dos-modos` → `main` (ya contiene la Fase 4). Resumen, checklist e informe de fase en la descripción.
 2. CI en verde (`check`, smoke, `os-e2e`). Sin CI verde no se fusiona.
-3. Anotar en Coolify la imagen/despliegue actual (para la vuelta atrás) y fusionar.
-4. `npm run deploy` (añadir `-- --force` solo si hay que reconstruir sin caché). Pide el despliegue, sondea hasta `finished`, espera `/api/health/` y purga Cloudflare si hay credenciales.
+3. Anotar en Coolify la imagen/despliegue actual (para la vuelta atrás) y fusionar. Coolify despliega solo.
+4. `npm run deploy -- --verify-only`: **no dispara nada**. Espera a que `/api/health/` responda 200 con `{"status":"ok"}` (sin seguir redirecciones) y purga Cloudflare si hay credenciales. La app no expone `buildId` ni cabecera de build, así que solo se comprueba la salud; confirma en el panel de Coolify que el despliegue nuevo terminó antes de dar por bueno el resultado (si el contenedor anterior sigue vivo, la salud ya responde). Opciones: `--site`, `--timeout-min` (número > 0), `--dry-run`.
 5. Verificación remota (sección 4).
+
+**Redeploy manual (sin merge)**: `npm run deploy` (añadir `-- --force` solo si hay que reconstruir sin caché). Pide el despliegue por la API, sondea hasta `finished`, espera la salud y purga Cloudflare.
 
 ## 4. Verificación remota
 
@@ -50,6 +55,7 @@ curl -sI https://edav.com.co/ ; curl -sI https://edav.com.co/en/ ; curl -sI "htt
 ```
 
 - **Cabeceras sin duplicados** (Next, Traefik y Cloudflare a la vez): `Strict-Transport-Security` una sola vez; `Vary` sin valores repetidos; `Cache-Control` único en HTML, RSC (`_rsc`) y `/api/`.
+- **Prueba RSC por el borde** (docs/arquitectura-os.md §7 O12, pendiente 1 del pulido): para una misma ruta (p. ej. `/os/`) hacer GET en variante HTML (`curl -s -D - -o /dev/null https://edav.com.co/os/`) y en variante RSC (`curl -s -D - -o /dev/null -H "RSC: 1" "https://edav.com.co/os/?_rsc=x"`). Comparar `Content-Type` (`text/html` frente a `text/x-component`), `Vary` (debe incluir `RSC`) y `Cache-Control`; cada variante debe devolver su tipo y nunca la otra. **Repetir invirtiendo el orden de calentamiento**: primero HTML y luego RSC, después purgar y calentar primero RSC y luego HTML, comprobando también `cf-cache-status`. Si Cloudflare sirve una variante por la otra, el corte no procede.
 - **Formulario de contacto:** un envío real con JS y otro sin JS (desactivado en el navegador); comprobar que llega el correo y que solo hay un resultado tras el 303.
 - **Open Graph:** pegar la URL en LinkedIn Post Inspector (y volver a rastrear si hay caché antigua).
 - **Last.fm:** la portada del disco aparece en `/os/`.

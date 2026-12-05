@@ -3,7 +3,15 @@
  * Despliegue por la API de Coolify + espera de salud en producción + purga opcional de Cloudflare.
  * Sin dependencias (fetch nativo). Runbook: docs/despliegue-fase6.md.
  *
- * Uso: npm run deploy -- [--site https://edav.com.co] [--dry-run] [--force] [--timeout-min 15]
+ * Uso: npm run deploy -- [--site https://edav.com.co] [--dry-run] [--force] [--timeout-min 15] [--verify-only]
+ *
+ * - Sin `--verify-only`: redeploy manual (sin merge). Dispara el despliegue por la API de Coolify.
+ * - `--verify-only`: NO dispara nada. Para después de fusionar en main (Auto Deploy de Coolify): espera a que
+ *   /api/health/ responda 200 con {"status":"ok"} y purga Cloudflare si hay credenciales. La app no expone
+ *   buildId ni cabecera de build, así que solo se comprueba la salud.
+ *
+ * Salida segura: nunca se imprime `--site` crudo, `error.message` ni valores devueltos por Coolify (solo el
+ * origen validado, la operación, un código de red controlado y mensajes locales).
  *
  * Lee `private/coolify.env` (ignorado por git): COOLIFY_URL, COOLIFY_TOKEN, COOLIFY_APP_UUID y, opcionales,
  * CF_ZONE_ID y CF_API_TOKEN (permiso "Cache Purge" limitado a la zona). Nunca imprime valores secretos.
@@ -14,11 +22,14 @@
  * - Estado: `GET {COOLIFY_URL}/api/v1/deployments/<deployment_uuid>` → `{ status }` con valores como
  *   queued, in_progress, finished, failed, cancelled-by-user (se tratan failed/error/cancelled* como fallo).
  * - Cloudflare: `POST https://api.cloudflare.com/client/v4/zones/<zone>/purge_cache` con `{ purge_everything: true }`.
+ *
+ * Variables solo para pruebas con servidores simulados: EDAV_DEPLOY_POLL_MS (intervalo de sondeo) y
+ * EDAV_CF_API_BASE (origen de Cloudflare; mismas reglas que COOLIFY_URL).
  */
 import { readFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { maskSecret, missingKeys, parseEnv, redact } from "./lib/deploy-env.mjs";
+import { classifyStatus, isHealthy, isValidDeploymentUuid, maskSecret, missingKeys, networkErrorCode, parseEnv, parseTimeoutMin, validateOrigin } from "./lib/deploy-env.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const envPath = process.env.COOLIFY_ENV_FILE ? resolve(process.env.COOLIFY_ENV_FILE) : resolve(root, "private", "coolify.env");
@@ -27,78 +38,94 @@ const flag = (name) => args.includes(name);
 const option = (name, fallback) => { const i = args.indexOf(name); return i >= 0 && args[i + 1] ? args[i + 1] : fallback; };
 const dryRun = flag("--dry-run");
 const force = flag("--force");
-const site = option("--site", "https://edav.com.co").replace(/\/+$/, "");
-const timeoutMs = Number(option("--timeout-min", "15")) * 60_000;
+const verifyOnly = flag("--verify-only");
+const pollMs = Number(process.env.EDAV_DEPLOY_POLL_MS) > 0 ? Number(process.env.EDAV_DEPLOY_POLL_MS) : 10_000;
+const healthPollMs = Math.min(5_000, pollMs);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const fail = (message) => { console.error(`✗ ${message}`); process.exit(1); };
+
+// Validar argumentos antes de cualquier lectura o petición; los errores no repiten la entrada.
+const site = validateOrigin(option("--site", "https://edav.com.co"));
+if (!site) fail("--site no es válido: se espera un origen https://dominio (http solo con localhost/127.0.0.1) sin credenciales, ruta, query ni fragmento.");
+const timeoutMs = parseTimeoutMin(option("--timeout-min", "15"));
+if (!timeoutMs) fail("--timeout-min debe ser un número mayor que 0 (minutos).");
 
 let text;
 try { text = await readFile(envPath, "utf8"); } catch { fail("Falta private/coolify.env (ignorado por git). Claves: COOLIFY_URL, COOLIFY_TOKEN, COOLIFY_APP_UUID; opcionales CF_ZONE_ID y CF_API_TOKEN. Ver docs/despliegue-fase6.md."); }
 const env = parseEnv(text);
 const missing = missingKeys(env);
 if (missing.length) fail(`En private/coolify.env faltan o están vacías: ${missing.join(", ")}.`);
-let coolify;
-try { coolify = new URL(env.COOLIFY_URL); } catch { fail("COOLIFY_URL no es una URL válida (p. ej. https://coolify.ejemplo.com)."); }
-if (!/^https?:$/.test(coolify.protocol)) fail("COOLIFY_URL debe ser http(s).");
-const apiBase = `${coolify.origin}/api/v1`;
+const coolifyOrigin = validateOrigin(env.COOLIFY_URL);
+if (!coolifyOrigin) fail("COOLIFY_URL no es válida: debe ser https://host (http solo con localhost/127.0.0.1), sin credenciales, ruta, query ni fragmento.");
+const apiBase = `${coolifyOrigin}/api/v1`;
+const cloudflareBase = process.env.EDAV_CF_API_BASE ? validateOrigin(process.env.EDAV_CF_API_BASE) : "https://api.cloudflare.com";
+if (!cloudflareBase) fail("EDAV_CF_API_BASE no es válida.");
 const purge = Boolean(env.CF_ZONE_ID && env.CF_API_TOKEN);
-const secrets = [env.COOLIFY_TOKEN, env.CF_API_TOKEN];
+const healthUrl = `${site}/api/health/`;
 
 if (dryRun) {
   console.log("Modo --dry-run: no se llama a ninguna API.");
-  console.log(`1. GET ${apiBase}/deploy?uuid=${env.COOLIFY_APP_UUID}&force=${force}  (Bearer ${maskSecret(env.COOLIFY_TOKEN)})`);
-  console.log(`2. Sondear GET ${apiBase}/deployments/<deployment_uuid> hasta finished/failed (timeout ${timeoutMs / 60_000} min)`);
-  console.log(`3. Esperar 200 en ${site}/api/health/`);
-  console.log(purge ? `4. POST https://api.cloudflare.com/client/v4/zones/${env.CF_ZONE_ID}/purge_cache {purge_everything}  (Bearer ${maskSecret(env.CF_API_TOKEN)})` : "4. Sin credenciales de Cloudflare: no se purga la caché (hazlo a mano).");
+  if (verifyOnly) {
+    console.log("Modo --verify-only: no se dispara ningún despliegue.");
+    console.log(`1. Esperar 200 con {"status":"ok"} en ${healthUrl} (timeout ${timeoutMs / 60_000} min)`);
+  } else {
+    console.log(`1. GET ${apiBase}/deploy?uuid=${encodeURIComponent(env.COOLIFY_APP_UUID)}&force=${force}  (Bearer ${maskSecret(env.COOLIFY_TOKEN)})`);
+    console.log(`2. Sondear GET ${apiBase}/deployments/<deployment_uuid> hasta finished/failed (timeout ${timeoutMs / 60_000} min)`);
+    console.log(`3. Esperar 200 con {"status":"ok"} en ${healthUrl}`);
+  }
+  console.log(purge ? `${verifyOnly ? 2 : 4}. POST ${cloudflareBase}/client/v4/zones/${encodeURIComponent(env.CF_ZONE_ID)}/purge_cache {purge_everything}  (Bearer ${maskSecret(env.CF_API_TOKEN)})` : "• Sin credenciales de Cloudflare: no se purga la caché (hazlo a mano).");
   process.exit(0);
 }
 
-async function request(url, init = {}) {
+async function request(operation, url, init = {}) {
   try {
-    const response = await fetch(url, { ...init, signal: AbortSignal.timeout(30_000) });
+    const response = await fetch(url, { ...init, redirect: "manual", signal: AbortSignal.timeout(30_000) });
     const body = await response.json().catch(() => null);
     return { ok: response.ok, status: response.status, body };
   } catch (error) {
-    fail(redact(`Error de red con ${new URL(url).host}: ${error?.message ?? error}`, secrets));
+    fail(`Error de red en «${operation}» (${networkErrorCode(error)}).`);
   }
 }
 const coolifyHeaders = { authorization: `Bearer ${env.COOLIFY_TOKEN}`, accept: "application/json" };
 const deadline = Date.now() + timeoutMs;
 
-// 1) Pedir el despliegue
-const start = await request(`${apiBase}/deploy?uuid=${encodeURIComponent(env.COOLIFY_APP_UUID)}&force=${force}`, { headers: coolifyHeaders });
-if (!start.ok) fail(`Coolify rechazó el despliegue (HTTP ${start.status}). Revisa URL, permisos del token y uuid.`);
-const deploymentUuid = start.body?.deployments?.[0]?.deployment_uuid;
-if (!deploymentUuid) fail("Coolify respondió sin deployment_uuid: no se puede seguir el estado.");
-console.log(`✓ Despliegue encolado (${deploymentUuid}).`);
+if (!verifyOnly) {
+  // 1) Pedir el despliegue
+  const start = await request("disparar despliegue", `${apiBase}/deploy?uuid=${encodeURIComponent(env.COOLIFY_APP_UUID)}&force=${force}`, { headers: coolifyHeaders });
+  if (!start.ok) fail(`Coolify rechazó el despliegue (HTTP ${start.status}). Revisa URL, permisos del token y uuid.`);
+  const deploymentUuid = start.body?.deployments?.[0]?.deployment_uuid;
+  if (!isValidDeploymentUuid(deploymentUuid)) fail("Coolify respondió sin un deployment_uuid válido: no se puede seguir el estado.");
+  console.log(`✓ Despliegue encolado (${deploymentUuid}).`);
 
-// 2) Sondear el estado
-let last = "";
-for (;;) {
-  if (Date.now() > deadline) fail(`Tiempo agotado esperando el despliegue (último estado: ${last || "desconocido"}). Mira el panel de Coolify.`);
-  await sleep(10_000);
-  const state = await request(`${apiBase}/deployments/${deploymentUuid}`, { headers: coolifyHeaders });
-  if (!state.ok) { console.log(`  (consulta de estado HTTP ${state.status}, reintento)`); continue; }
-  const status = String(state.body?.status ?? "").toLowerCase();
-  if (status !== last) { console.log(`  estado: ${status || "?"}`); last = status; }
-  if (status === "finished") break;
-  if (/^(failed|error|cancelled)/.test(status)) fail(`El despliegue terminó en «${status}». Revisa los logs en Coolify; vuelta atrás: redesplegar la imagen anterior.`);
+  // 2) Sondear el estado
+  let last = "";
+  for (;;) {
+    if (Date.now() > deadline) fail(`Tiempo agotado esperando el despliegue (último estado: ${last || "desconocido"}). Mira el panel de Coolify.`);
+    await sleep(pollMs);
+    const state = await request("consultar estado", `${apiBase}/deployments/${encodeURIComponent(deploymentUuid)}`, { headers: coolifyHeaders });
+    if (!state.ok) { console.log(`  (consulta de estado HTTP ${state.status}, reintento)`); continue; }
+    const { kind, message } = classifyStatus(state.body?.status);
+    if (message !== last) { console.log(`  estado: ${message}`); last = message; }
+    if (kind === "done") break;
+    if (kind === "failed") fail("El despliegue falló o fue cancelado. Revisa los logs en Coolify; vuelta atrás: redesplegar la imagen anterior.");
+  }
 }
 
-// 3) Esperar la salud en producción
+// 3) Esperar la salud en producción (200 exacto, sin seguir redirecciones, JSON {"status":"ok"})
 for (;;) {
-  if (Date.now() > deadline) fail(`${site}/api/health/ no respondió 200 a tiempo.`);
+  if (Date.now() > deadline) fail(`${healthUrl} no respondió sano a tiempo.`);
   try {
-    const response = await fetch(`${site}/api/health/`, { signal: AbortSignal.timeout(10_000), headers: { "user-agent": "edav-deploy/1.0" } });
-    if (response.ok) break;
+    const response = await fetch(healthUrl, { redirect: "manual", signal: AbortSignal.timeout(10_000), headers: { "user-agent": "edav-deploy/1.0" } });
+    const body = await response.json().catch(() => null);
+    if (isHealthy(response.status, body)) break;
   } catch { /* aún no responde */ }
-  await sleep(5_000);
+  await sleep(healthPollMs);
 }
-console.log(`✓ ${site}/api/health/ responde 200.`);
+console.log(`✓ ${healthUrl} responde 200 con status ok.`);
 
 // 4) Purga de Cloudflare
 if (purge) {
-  const result = await request(`https://api.cloudflare.com/client/v4/zones/${encodeURIComponent(env.CF_ZONE_ID)}/purge_cache`, {
+  const result = await request("purgar Cloudflare", `${cloudflareBase}/client/v4/zones/${encodeURIComponent(env.CF_ZONE_ID)}/purge_cache`, {
     method: "POST", headers: { authorization: `Bearer ${env.CF_API_TOKEN}`, "content-type": "application/json" }, body: JSON.stringify({ purge_everything: true }),
   });
   if (!result.ok || result.body?.success === false) fail(`Cloudflare no purgó la caché (HTTP ${result.status}). Purga a mano desde el panel.`);
@@ -106,4 +133,4 @@ if (purge) {
 } else {
   console.log("• Sin CF_ZONE_ID/CF_API_TOKEN: no se purgó la caché de Cloudflare.");
 }
-console.log("Siguiente: npm run smoke -- " + site + " y node scripts/csp-check.mjs " + site);
+console.log(`Siguiente: npm run smoke -- ${site} y node scripts/csp-check.mjs ${site}`);
