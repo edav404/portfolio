@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useSyncExternalStore } from "react";
+import { createContext, useContext, useEffect, useId, useSyncExternalStore } from "react";
 import { getLocalStorage } from "@/lib/os/persistence";
 import { useOsStatic } from "./os-context";
 import { usePocket } from "./use-pocket";
@@ -18,9 +18,12 @@ let dismissedInMemory = false;
 const subscribe = (listener: () => void) => { listeners.add(listener); return () => { listeners.delete(listener); }; };
 const getSnapshot = () => dismissedInMemory || readDismissed();
 const getServerSnapshot = () => true;
+export const BalloonSuppressedContext = createContext(false);
 /** El globo de primer arranque está en pantalla (la mascota se aparta de su zona). */
 export function useBalloonVisible(): boolean {
-  return !useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
+  const dismissed = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
+  const suppressed = useContext(BalloonSuppressedContext);
+  return !dismissed && !suppressed;
 }
 function dismissBalloon() {
   dismissedInMemory = true;
@@ -36,7 +39,7 @@ function dismissBalloon() {
  */
 export function Balloon() {
   const { copy } = useOsStatic();
-  const visible = !useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
+  const visible = useBalloonVisible();
   const titleId = useId();
   const pocket = usePocket();
 

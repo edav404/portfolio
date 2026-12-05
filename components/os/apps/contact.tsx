@@ -86,7 +86,11 @@ export default function Contact() {
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const element = event.currentTarget;
-    if (status === "sending" || !element.reportValidity()) return;
+    if (status === "sending") return;
+    if (!element.reportValidity()) {
+      window.dispatchEvent(new Event("edav:contact-help"));
+      return;
+    }
     const sent = draft;
     const request = new AbortController();
     controller.current = request;
@@ -105,6 +109,7 @@ export default function Contact() {
     } catch (error) {
       if (request.signal.aborted) return;
       setStatus("error");
+      window.dispatchEvent(new Event("edav:contact-help"));
       // `fetch` lanza TypeError (mensaje técnico en inglés) cuando no hay red.
       setFeedback(error instanceof TypeError ? form.network : error instanceof Error && error.message ? error.message : form.generic);
     }
@@ -131,7 +136,7 @@ export default function Contact() {
           </div>
         </div>
       ) : null}
-      <form className={styles.form} onSubmit={submit} noValidate>
+      <form className={styles.form} data-os-contact onSubmit={submit} noValidate>
         <div className={styles.row}>
           <label className={styles.label}>{form.name}
             <input ref={firstField} className={`xp-field ${styles.field}`} name="name" autoComplete="name" minLength={2} required placeholder={form.namePlaceholder} value={draft.name} onChange={update("name")}/>

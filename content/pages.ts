@@ -36,10 +36,10 @@ export const pages = {
       primaryCta: { es: "Hablemos de tu proyecto", en: "Let's talk about your project" },
       cvCta: { es: "Descargar CV", en: "Download CV" },
       sinceLabel: { es: "trabajando con clientes y equipos", en: "working with clients and teams" },
-      windowTitle: { es: "edav_desktop_98.exe", en: "edav_desktop_98.exe" },
+      windowTitle: { es: "edav_os.exe", en: "edav_os.exe" },
       desktopNote: {
-        es: "Este portafolio también funciona como un escritorio retro con ventanas, terminal y reproductor. Es opcional: el contenido es el mismo.",
-        en: "This portfolio also works as a retro desktop with windows, a terminal and a music player. It's optional: the content is the same.",
+        es: "Este portafolio también funciona como un escritorio con ventanas, terminal y reproductor. Es opcional: el contenido es el mismo.",
+        en: "This portfolio also works as a desktop with windows, a terminal and a music player. It's optional: the content is the same.",
       },
     },
     summary: {

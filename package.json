@@ -21,6 +21,7 @@
   },
   "dependencies": {
     "@react-pdf/renderer": "^4.9.0",
+    "clippyjs": "0.1.0",
     "next": "16.4.6",
     "nodemailer": "^10.6.1",
     "react": "19.3.1",

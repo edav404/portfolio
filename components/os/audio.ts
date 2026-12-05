@@ -1,6 +1,6 @@
 /**
  * Audio opcional del SO (docs/arquitectura-os.md §5.5): Web Audio con osciladores, sin assets.
- * Apagado por defecto y solo tras un gesto del usuario: el `AudioContext` no se crea hasta que hay
+ * Solo tras un gesto del usuario: el `AudioContext` no se crea hasta que hay
  * sonido activado Y el usuario ha pulsado o tecleado (política de autoplay). Sin gesto, `play` no hace nada.
  * Los tonos son los del overlay anterior (arranque, apertura, error), con volumen bajo.
  */
@@ -35,6 +35,8 @@ export function createAudio(): OsAudio {
   let unlocked = false;
   let context: AudioContext | null = null;
   let listening = false;
+  let playback = 0;
+  const activeTones = new Set<OscillatorNode>();
 
   const ctor = (): AudioCtor | undefined => {
     const w = globalThis as { AudioContext?: AudioCtor; webkitAudioContext?: AudioCtor };
@@ -47,7 +49,11 @@ export function createAudio(): OsAudio {
     try { context = new Ctor(); } catch { context = null; }
     return context;
   };
-  const onGesture = () => {
+  const activation = () => typeof navigator === "undefined" ? undefined : navigator.userActivation;
+  const onGesture = (event: PointerEvent | KeyboardEvent) => {
+    // El navegador activa el documento al presionar con ratón y al soltar un toque o lápiz.
+    if ("pointerType" in event && (event.type === "pointerdown") !== (event.pointerType === "mouse")) return;
+    if (activation()?.hasBeenActive === false) return;
     unlocked = true;
     stopListening();
     if (enabled) void ensure()?.resume().catch(() => {});
@@ -56,13 +62,20 @@ export function createAudio(): OsAudio {
     if (listening || unlocked || typeof window === "undefined") return;
     listening = true;
     window.addEventListener("pointerdown", onGesture, true);
+    window.addEventListener("pointerup", onGesture, true);
     window.addEventListener("keydown", onGesture, true);
   };
   function stopListening() {
     if (!listening) return;
     listening = false;
     window.removeEventListener("pointerdown", onGesture, true);
+    window.removeEventListener("pointerup", onGesture, true);
     window.removeEventListener("keydown", onGesture, true);
+  }
+  function stopTones() {
+    playback++;
+    for (const oscillator of activeTones) oscillator.stop();
+    activeTones.clear();
   }
 
   return {
@@ -70,9 +83,13 @@ export function createAudio(): OsAudio {
       enabled = on;
       if (on) {
         // Activarlo desde un control ya es un gesto del usuario: si hay actividad previa, se desbloquea.
-        if (typeof navigator !== "undefined" && (navigator as Navigator & { userActivation?: { isActive: boolean } }).userActivation?.isActive) unlocked = true;
-        if (unlocked) void ensure()?.resume().catch(() => {}); else startListening();
+        if (activation()?.hasBeenActive) unlocked = true;
+        if (unlocked) {
+          stopListening();
+          void ensure()?.resume().catch(() => {});
+        } else startListening();
       } else {
+        stopTones();
         void context?.suspend().catch(() => {});
       }
     },
@@ -80,24 +97,33 @@ export function createAudio(): OsAudio {
       if (!enabled || !unlocked) return;
       const audio = ensure();
       if (!audio) return;
-      if (audio.state !== "running") { void audio.resume().catch(() => {}); return; }
-      for (const tone of TONES[kind]) {
-        const start = audio.currentTime + tone.delay;
-        const oscillator = audio.createOscillator();
-        const gain = audio.createGain();
-        oscillator.type = tone.type ?? "square";
-        oscillator.frequency.setValueAtTime(tone.freq, start);
-        gain.gain.setValueAtTime(0.0001, start);
-        gain.gain.exponentialRampToValueAtTime(tone.vol, start + 0.012);
-        gain.gain.exponentialRampToValueAtTime(0.0001, start + tone.dur);
-        oscillator.connect(gain);
-        gain.connect(audio.destination);
-        oscillator.start(start);
-        oscillator.stop(start + tone.dur + 0.02);
+      const requestedPlayback = playback;
+      function schedule(audio: AudioContext) {
+        if (!enabled || requestedPlayback !== playback || audio.state !== "running") return;
+        for (const tone of TONES[kind]) {
+          const start = audio.currentTime + tone.delay;
+          const oscillator = audio.createOscillator();
+          const gain = audio.createGain();
+          oscillator.type = tone.type ?? "square";
+          oscillator.frequency.setValueAtTime(tone.freq, start);
+          gain.gain.setValueAtTime(0.0001, start);
+          gain.gain.exponentialRampToValueAtTime(tone.vol, start + 0.012);
+          gain.gain.exponentialRampToValueAtTime(0.0001, start + tone.dur);
+          oscillator.connect(gain);
+          gain.connect(audio.destination);
+          activeTones.add(oscillator);
+          oscillator.addEventListener("ended", () => activeTones.delete(oscillator), { once: true });
+          oscillator.start(start);
+          oscillator.stop(start + tone.dur + 0.02);
+        }
       }
+      if (audio.state === "running") schedule(audio);
+      else void audio.resume().then(() => schedule(audio)).catch(() => {});
     },
     dispose() {
+      enabled = false;
       stopListening();
+      stopTones();
       void context?.close().catch(() => {});
       context = null;
     },

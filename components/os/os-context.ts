@@ -21,6 +21,8 @@ export type OsStatic = {
 /** Acciones estables (la identidad no cambia): las ventanas y las apps las usan sin re-renderizar. */
 export type OsActions = {
   open(id: WindowId): void;
+  openHiddenTrack(): void;
+  returnToRadio(): void;
   focus(id: WindowId): void;
   close(id: WindowId): void;
   minimize(id: WindowId): void;
@@ -39,6 +41,7 @@ export type OsActions = {
 
 export const OsStaticContext = createContext<OsStatic | null>(null);
 export const OsActionsContext = createContext<OsActions | null>(null);
+export const OsHiddenTrackContext = createContext(false);
 /** Detalle de los proyectos ya recibidos, como datos por slug (no elementos de React: ver `project-detail.tsx`). */
 export type OsDetails = {
   get(slug: string): ProjectDetailData | undefined;

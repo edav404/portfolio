@@ -16,12 +16,14 @@ import { isMobileWidth } from "@/lib/os/window-geometry";
 import { AnnouncerRegion, createAnnouncer } from "./announcer";
 import { Assistant, cornerLabel } from "./assistant";
 import { createAudio } from "./audio";
+import { BalloonSuppressedContext } from "./balloon";
 import { Boot } from "./boot";
+import { Session } from "./session";
 import { iconKeyFor } from "./app-meta";
 import { captureActivator, createActivatorStore, focusElement, isUsableElement, resolveReturnTarget, type Activator } from "./focus-manager";
 import { DesktopSurface } from "./desktop-surface";
 import { OsCommandsContext, OsPrefsContext, type OsCommands } from "./os-commands";
-import { OsActionsContext, OsDetailsContext, OsStaticContext, type OsActions, type OsDetails, type OsStatic } from "./os-context";
+import { OsActionsContext, OsDetailsContext, OsHiddenTrackContext, OsStaticContext, type OsActions, type OsDetails, type OsStatic } from "./os-context";
 import type { ProjectDetailData } from "./apps/project-detail";
 import { PocketController } from "./pocket-launcher";
 import { Taskbar } from "./taskbar";
@@ -65,8 +67,11 @@ export default function OsShell({ locale, copy, welcome, projects, knownSlugs, h
   const setAnnouncement = useCallback((text: string | ((before: string) => string)) => announcer.announce(typeof text === "string" ? text : text("").trim()), [announcer]);
   useEffect(() => () => announcer.dispose(), [announcer]);
   const [guards] = useState(createGuardStore);
-  // Audio opcional (apagado por defecto, solo tras un gesto): osciladores, sin assets.
+  // Los tonos de escritorio solo suenan después de un gesto.
   const [audio] = useState(createAudio);
+  const [sessionRequest, setSessionRequest] = useState(0);
+  const [sessionVisible, setSessionVisible] = useState(false);
+  const [hiddenTrack, setHiddenTrack] = useState(false);
   useEffect(() => { audio.setEnabled(prefs.sound); }, [audio, prefs.sound]);
   useEffect(() => () => audio.dispose(), [audio]);
   const playBoot = useCallback(() => audio.play("boot"), [audio]);
@@ -132,12 +137,21 @@ export default function OsShell({ locale, copy, welcome, projects, knownSlugs, h
   const actions = useMemo<OsActions>(() => {
     const winEl = (id: WindowId) => document.getElementById(windowDomId(id));
     const hasFocus = (id: WindowId) => winEl(id)?.contains(document.activeElement) === true;
+    const open = (id: WindowId) => {
+      activators.remember(id, captureActivator());
+      const changed = act({ type: "OPEN", id });
+      pending.current = { kind: "content", id };
+      if (!changed) flushFocus();
+    };
     return {
       open(id) {
-        activators.remember(id, captureActivator());
-        const changed = act({ type: "OPEN", id });
-        pending.current = { kind: "content", id };
-        if (!changed) flushFocus();
+        if (id === "media") setHiddenTrack(false);
+        open(id);
+      },
+      openHiddenTrack() { setHiddenTrack(true); open("media"); },
+      returnToRadio() {
+        setHiddenTrack(false);
+        focusElement(document.getElementById(windowBodyId("media")));
       },
       focus(id) { act({ type: "FOCUS", id }); },
       close(id) {
@@ -239,7 +253,7 @@ export default function OsShell({ locale, copy, welcome, projects, knownSlugs, h
 
   const onPref = useCallback((patch: Partial<Prefs>) => {
     prefsStore.set(patch);
-    const key = "shortcuts" in patch ? (patch.shortcuts ? "shortcutsOn" : "shortcutsOff") : "sound" in patch ? (patch.sound ? "soundOn" : "soundOff") : "screenEffect" in patch ? (patch.screenEffect ? "effectOn" : "effectOff") : "assistant" in patch ? (patch.assistant === "clippy" ? "assistantShown" : "assistantHidden") : null;
+    const key = "shortcuts" in patch ? (patch.shortcuts ? "shortcutsOn" : "shortcutsOff") : "sound" in patch ? (patch.sound ? "soundOn" : "soundOff") : "screenEffect" in patch ? (patch.screenEffect ? "effectOn" : "effectOff") : "assistant" in patch ? (patch.assistant === "none" ? "assistantHidden" : "assistantShown") : null;
     if (key) setAnnouncement(copy.announce[key]);
     else if (patch.assistantCorner) setAnnouncement(format(copy.announce.assistantCorner, { corner: cornerLabel(patch.assistantCorner, copy.settings) }));
   }, [prefsStore, copy, setAnnouncement]);
@@ -262,6 +276,7 @@ export default function OsShell({ locale, copy, welcome, projects, knownSlugs, h
       closeActive() { const id = activeId(ref.current); if (id) actions.requestClose(id); },
       focusDesktop() { document.getElementById("os-desktop")?.focus({ preventScroll: true }); },
       openSettings() { actions.open("settings"); },
+      switchUser() { setSessionRequest((current) => current + 1); },
       setPref: onPref,
     };
   }, [act, ref, pending, actions, copy, onPref]);
@@ -279,19 +294,26 @@ export default function OsShell({ locale, copy, welcome, projects, knownSlugs, h
         <OsPrefsContext.Provider value={prefs}>
         <OsDetailsContext.Provider value={detailsValue}>
         <GuardContext.Provider value={guards}>
-          <div className={prefs.screenEffect ? "os-root is-crt" : "os-root"} data-theme="xp">
+          <div className="os-root" data-crt={prefs.screenEffect ? prefs.crtLevel : "off"} data-theme="xp">
             {noscript}
             <a className="xp-skip-link" href="#os-desktop" onClick={skipToWindow}>{copy.desktop.skipToWindow}</a>
             <main id="os-desktop" tabIndex={-1}>
               <h1 className="sr-only">{copy.heading}</h1>
               <DesktopSurface state={state}/>
-              <WindowLayer state={state}/>
+              <OsHiddenTrackContext.Provider value={hiddenTrack}>
+                <WindowLayer state={state}/>
+              </OsHiddenTrackContext.Provider>
             </main>
             <PocketController activeWindow={activeId(state)}/>
-            <Assistant/>
-            <Taskbar state={state} prefs={prefs} onPref={onPref}/>
+            <BalloonSuppressedContext.Provider value={sessionVisible || prefs.onboardingSeen}>
+              <Assistant/>
+              <Taskbar state={state} prefs={prefs} onPref={onPref}/>
+            </BalloonSuppressedContext.Provider>
             <div className="xp-crt" aria-hidden="true"/>
-            <Boot deepLink={routeSlug !== null} onSound={playBoot}/>
+            <Boot deepLink={routeSlug !== null}/>
+            <div id="os-session-area">
+              <Session deepLink={routeSlug !== null} request={sessionRequest} onEnter={playBoot} onVisibilityChange={setSessionVisible}/>
+            </div>
             <AnnouncerRegion announcer={announcer}/>
           </div>
         </GuardContext.Provider>

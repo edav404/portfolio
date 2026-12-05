@@ -8,11 +8,11 @@ import type { OsCredit } from "@/lib/os/credits";
 import type { ContactFormCopy } from "@/components/contact-form";
 import type { MusicCopy } from "@/components/music-widget";
 
-export type OsShellText = Resolved<Ui["osShell"]>;
+export type OsShellText = Resolved<Ui["os"]>;
 
-/** Subconjunto del copy `ui.osShell` que viaja al cliente. */
+/** Subconjunto del copy `ui.os` que viaja al cliente. */
 export type OsCopy = Pick<OsShellText, "heading" | "apps" | "desktop" | "window" | "steps" | "start" | "taskbar" | "contextMenu" | "shortcuts" | "announce" | "project" | "pocket" | "noscript" | "fallback"
-  | "gallery" | "errors" | "settings" | "boot" | "clippy" | "aboutApp" | "servicesApp" | "contactApp" | "terminal"> & {
+  | "gallery" | "errors" | "settings" | "boot" | "clippy" | "aboutApp" | "servicesApp" | "contactApp" | "terminal" | "mines" | "easterEgg"> & {
   /** Textos del reproductor y del formulario (secciones `music` y `contactForm`, resueltas en el servidor). */
   music: MusicCopy;
   contactForm: ContactFormCopy;
@@ -57,6 +57,4 @@ export type OsHrefs = {
   /** Destino del selector de idioma si la ruta actual no está en el índice. */
   languageFallback: string;
   otherLocale: "es" | "en";
-  /** Nombre que figura en la cabecera del menú Inicio. */
-  owner: string;
 };

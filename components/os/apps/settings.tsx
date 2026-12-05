@@ -1,7 +1,7 @@
 "use client";
 
-import { CORNERS } from "@/lib/os/prefs";
-import { cornerLabel } from "../assistant";
+import { AGENTS, CORNERS, CRT_LEVELS, type AgentId, type CrtLevel } from "@/lib/os/prefs";
+import { cornerLabel, setAssistantCollapsed } from "../assistant";
 import { useOsCommands, useOsPrefs } from "../os-commands";
 import { useOsStatic } from "../os-context";
 import styles from "./app-ui.module.css";
@@ -34,17 +34,32 @@ export default function Settings() {
           {t.sound}
         </label>
         <label className={styles.check}>
-          <input type="checkbox" checked={prefs.screenEffect} onChange={(event) => commands.setPref({ screenEffect: event.target.checked })}/>
           {t.screenEffect}
+          <select className="xp-field" value={prefs.screenEffect ? prefs.crtLevel : "off"} onChange={(event) => {
+            const level = event.currentTarget.value as CrtLevel | "off";
+            commands.setPref(level === "off" ? { screenEffect: false } : { screenEffect: true, crtLevel: level });
+          }}>
+            {(["off", ...CRT_LEVELS] as const).map((level) => <option key={level} value={level}>{t.crtLevels[level]}</option>)}
+          </select>
         </label>
       </fieldset>
       <fieldset className={styles.group}>
         <legend>{t.assistantGroup}</legend>
         <label className={styles.check}>
-          <input type="checkbox" checked={prefs.assistant === "clippy"} onChange={(event) => commands.setPref({ assistant: event.target.checked ? "clippy" : "none" })}/>
           {t.assistant}
+          <select className="xp-field" value={prefs.assistant} onChange={(event) => {
+            setAssistantCollapsed(false);
+            commands.setPref({ assistant: event.currentTarget.value as AgentId | "none" });
+          }}>
+            <option value="none">{t.noAgent}</option>
+            {Object.entries(AGENTS).map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+          </select>
         </label>
-        <fieldset className={styles.group} disabled={prefs.assistant !== "clippy"}>
+        <label className={styles.check}>
+          <input type="checkbox" checked={prefs.voice} disabled={!prefs.sound || prefs.assistant === "none"} onChange={(event) => commands.setPref({ voice: event.target.checked })}/>
+          {t.agentVoice}
+        </label>
+        <fieldset className={styles.group} disabled={prefs.assistant === "none"}>
           <legend>{t.corners}</legend>
           {CORNERS.map((corner) => (
             <label key={corner} className={styles.check}>

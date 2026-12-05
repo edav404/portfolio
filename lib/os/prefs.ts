@@ -1,13 +1,19 @@
 /**
  * Preferencias del SO (docs/arquitectura-os.md §2.1). Sin React ni DOM.
- * Todo apagado por defecto; atajos opt-in; Clippy descartable de forma persistente.
+ * Atajos y voz opt-in. Las elecciones existentes sobreviven a los cambios de defaults.
  *
  * Compatible con `useSyncExternalStore`: `getSnapshot` y `getServerSnapshot` devuelven siempre el
  * mismo tipo y referencias estables (el objeto de defaults congelado hasta que algo cambia de verdad).
  */
 import { getLocalStorage, type StorageLike } from "./persistence";
 
-export type Assistant = "clippy" | "none";
+export const AGENTS = {
+  clippy: "Clippy", bonzi: "Bonzi", f1: "F1", genie: "Genie", genius: "Genius",
+  links: "Links", merlin: "Merlin", peedy: "Peedy", rocky: "Rocky", rover: "Rover",
+} as const;
+export type AgentId = keyof typeof AGENTS;
+export const CRT_LEVELS = ["soft", "medium", "strong"] as const;
+export type CrtLevel = (typeof CRT_LEVELS)[number];
 /** Esquina de la zona útil donde se ancla la mascota (alternativa sin arrastre, WCAG 2.5.7). */
 export type Corner = "top-left" | "top-right" | "bottom-left" | "bottom-right";
 export const CORNERS: readonly Corner[] = ["top-left", "top-right", "bottom-left", "bottom-right"];
@@ -15,17 +21,35 @@ export const DEFAULT_CORNER: Corner = "bottom-right";
 export type Prefs = {
   readonly sound: boolean;
   readonly screenEffect: boolean;
-  readonly assistant: Assistant;
+  readonly crtLevel: CrtLevel;
+  readonly assistant: AgentId | "none";
+  readonly lastAgent: AgentId;
   readonly assistantCorner: Corner;
+  readonly voice: boolean;
+  readonly displayName: string;
+  readonly onboardingSeen: boolean;
   readonly shortcuts: boolean;
 };
 
 export const PREFS_KEY = "edav-os:prefs:v1";
 export const PREFS_VERSION = 1;
-export const DEFAULT_PREFS: Prefs = Object.freeze({ sound: false, screenEffect: false, assistant: "clippy", assistantCorner: DEFAULT_CORNER, shortcuts: false });
+export const DEFAULT_PREFS: Prefs = Object.freeze({
+  sound: true, screenEffect: true, crtLevel: "soft", assistant: "clippy", lastAgent: "clippy",
+  assistantCorner: DEFAULT_CORNER, voice: false, displayName: "", onboardingSeen: false, shortcuts: false,
+});
 
 export function samePrefs(a: Prefs, b: Prefs): boolean {
-  return a.sound === b.sound && a.screenEffect === b.screenEffect && a.assistant === b.assistant && a.assistantCorner === b.assistantCorner && a.shortcuts === b.shortcuts;
+  return a.sound === b.sound && a.screenEffect === b.screenEffect && a.crtLevel === b.crtLevel
+    && a.assistant === b.assistant && a.lastAgent === b.lastAgent && a.assistantCorner === b.assistantCorner
+    && a.voice === b.voice && a.displayName === b.displayName && a.onboardingSeen === b.onboardingSeen && a.shortcuts === b.shortcuts;
+}
+
+function isAgent(value: unknown): value is AgentId {
+  return typeof value === "string" && Object.hasOwn(AGENTS, value);
+}
+
+export function normalizeName(value: string): string {
+  return [...value.trim()].filter((char) => char >= " " && char !== "\u007f").slice(0, 32).join("");
 }
 
 /** Normaliza un objeto cualquiera a `Prefs` válidas; devuelve `DEFAULT_PREFS` (misma referencia) si coincide. */
@@ -33,10 +57,15 @@ export function normalizePrefs(value: unknown): Prefs {
   if (typeof value !== "object" || value === null) return DEFAULT_PREFS;
   const v = value as Record<string, unknown>;
   const next: Prefs = {
-    sound: v.sound === true,
-    screenEffect: v.screenEffect === true,
-    assistant: v.assistant === "none" ? "none" : "clippy",
+    sound: typeof v.sound === "boolean" ? v.sound : DEFAULT_PREFS.sound,
+    screenEffect: typeof v.screenEffect === "boolean" ? v.screenEffect : DEFAULT_PREFS.screenEffect,
+    crtLevel: CRT_LEVELS.find((level) => level === v.crtLevel) ?? DEFAULT_PREFS.crtLevel,
+    assistant: v.assistant === "none" || isAgent(v.assistant) ? v.assistant : DEFAULT_PREFS.assistant,
+    lastAgent: isAgent(v.assistant) ? v.assistant : isAgent(v.lastAgent) ? v.lastAgent : DEFAULT_PREFS.lastAgent,
     assistantCorner: CORNERS.find((corner) => corner === v.assistantCorner) ?? DEFAULT_CORNER,
+    voice: v.voice === true,
+    displayName: typeof v.displayName === "string" ? normalizeName(v.displayName) : "",
+    onboardingSeen: v.onboardingSeen === true,
     shortcuts: v.shortcuts === true,
   };
   return samePrefs(next, DEFAULT_PREFS) ? DEFAULT_PREFS : Object.freeze(next);
@@ -54,7 +83,7 @@ export function parsePrefs(raw: string | null | undefined): Prefs {
 }
 
 export function serializePrefs(prefs: Prefs): string {
-  return JSON.stringify({ v: PREFS_VERSION, prefs: { sound: prefs.sound, screenEffect: prefs.screenEffect, assistant: prefs.assistant, assistantCorner: prefs.assistantCorner, shortcuts: prefs.shortcuts } });
+  return JSON.stringify({ v: PREFS_VERSION, prefs });
 }
 
 export type PrefsStore = {

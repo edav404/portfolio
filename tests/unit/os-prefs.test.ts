@@ -8,8 +8,8 @@ function memoryStorage(initial: Record<string, string> = {}): StorageLike & { da
 }
 
 describe("valores por defecto", () => {
-  it("sonido y efecto apagados, Clippy visible, atajos desactivados", () => {
-    expect(DEFAULT_PREFS).toEqual({ sound: false, screenEffect: false, assistant: "clippy", assistantCorner: "bottom-right", shortcuts: false });
+  it("sonido activo, CRT suave, Clippy visible y atajos desactivados", () => {
+    expect(DEFAULT_PREFS).toMatchObject({ sound: true, screenEffect: true, crtLevel: "soft", assistant: "clippy", assistantCorner: "bottom-right", shortcuts: false });
     expect(Object.isFrozen(DEFAULT_PREFS)).toBe(true);
   });
   it("parsePrefs ante cualquier basura devuelve la MISMA referencia de defaults", () => {
@@ -17,13 +17,15 @@ describe("valores por defecto", () => {
       expect(parsePrefs(raw as string)).toBe(DEFAULT_PREFS);
     }
   });
-  it("normalizePrefs valida tipos: solo `true` enciende; assistant desconocido → clippy", () => {
+  it("normalizePrefs valida tipos y conserva un apagado guardado antes de actualizar", () => {
     expect(normalizePrefs({ sound: "yes", screenEffect: 1, shortcuts: "true", assistant: "otro" })).toBe(DEFAULT_PREFS);
-    expect(normalizePrefs({ sound: true, assistant: "none" })).toEqual({ sound: true, screenEffect: false, assistant: "none", assistantCorner: "bottom-right", shortcuts: false });
+    expect(parsePrefs('{"v":1,"prefs":{"sound":false,"screenEffect":false,"assistant":"none"}}'))
+      .toMatchObject({ sound: false, screenEffect: false, crtLevel: "soft", assistant: "none", lastAgent: "clippy" });
     expect(normalizePrefs(null)).toBe(DEFAULT_PREFS);
   });
   it("ida y vuelta", () => {
-    const prefs = normalizePrefs({ sound: true, screenEffect: true, assistant: "none", shortcuts: true });
+    const prefs = normalizePrefs({ sound: false, crtLevel: "strong", assistant: "merlin", voice: true, displayName: "  Ana  ", onboardingSeen: true, shortcuts: true });
+    expect(prefs).toMatchObject({ assistant: "merlin", lastAgent: "merlin", displayName: "Ana" });
     expect(parsePrefs(serializePrefs(prefs))).toEqual(prefs);
   });
 });
@@ -53,7 +55,7 @@ describe("createPrefsStore (useSyncExternalStore)", () => {
     const listener = vi.fn();
     store.subscribe(listener);
     expect(listener).not.toHaveBeenCalled(); // nada guardado: sigue en defaults
-    store.set({ sound: false });
+    store.set({ sound: true });
     expect(listener).not.toHaveBeenCalled();
     expect(store.getSnapshot()).toBe(DEFAULT_PREFS);
     store.set({ assistant: "none" });
@@ -66,14 +68,16 @@ describe("createPrefsStore (useSyncExternalStore)", () => {
   });
   it("el descarte de Clippy persiste entre sesiones", () => {
     const storage = memoryStorage();
-    createPrefsStore(storage).set({ assistant: "none" });
+    const store = createPrefsStore(storage);
+    store.set({ assistant: "rover" });
+    store.set({ assistant: "none" });
     const next = createPrefsStore(storage);
     next.subscribe(() => {});
-    expect(next.getSnapshot().assistant).toBe("none");
+    expect(next.getSnapshot()).toMatchObject({ assistant: "none", lastAgent: "rover" });
   });
   it("reset vuelve a los defaults", () => {
     const store = createPrefsStore(memoryStorage());
-    store.set({ sound: true });
+    store.set({ sound: false });
     store.reset();
     expect(store.getSnapshot()).toBe(DEFAULT_PREFS);
   });
@@ -98,7 +102,7 @@ describe("createPrefsStore (useSyncExternalStore)", () => {
     const listener = vi.fn();
     const off = store.subscribe(listener);
     off();
-    store.set({ sound: true });
+    store.set({ sound: false });
     expect(listener).not.toHaveBeenCalled();
   });
 });

@@ -2,7 +2,7 @@
 
 import { createPortal } from "react-dom";
 import type { KeyboardEvent as ReactKeyboardEvent, MouseEvent as ReactMouseEvent, PointerEvent as ReactPointerEvent, ReactNode } from "react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 
 export type ClippyState = "APPEARING" | "IDLE" | "WRITING" | "SEARCHING" | "CONFUSED";
 
@@ -37,6 +37,8 @@ type RetroClippyProps = {
   onCorner?: () => void;
   /** Globo sin `role="status"`: el SO tiene un único anunciador. */
   quiet?: boolean;
+  character?: ReactNode;
+  onInteract?: () => void;
 };
 
 function stateCopy(copy: ClippyCopy): Record<ClippyState, ReactNode> {
@@ -178,14 +180,17 @@ function useClippyDrag() {
   };
 }
 
-export function RetroClippy({ copy, state: forcedState, children, options = [], container, corner, onHide, onCorner, quiet = false }: RetroClippyProps) {
+export function RetroClippy({ copy, state: forcedState, children, options = [], container, corner, onHide, onCorner, quiet = false, character, onInteract }: RetroClippyProps) {
   const [mounted, setMounted] = useState(false);
   const [appearing, setAppearing] = useState(true);
   const [formActive, setFormActive] = useState(false);
   const [bubbleVisible, setBubbleVisible] = useState(false);
   const [assistantVisible, setAssistantVisible] = useState(true);
+  const characterRef = useRef<HTMLButtonElement>(null);
+  const bubbleId = useId();
   const { boundsRef, setNode, reset, onKeyDown, handlers } = useClippyDrag();
   const activeState: ClippyState = appearing ? "APPEARING" : forcedState ?? (formActive ? "WRITING" : "IDLE");
+  const usesExternalSprite = Boolean(character);
 
   useEffect(() => {
     const mountTimer = window.setTimeout(() => setMounted(true), 0);
@@ -194,18 +199,21 @@ export function RetroClippy({ copy, state: forcedState, children, options = [], 
   }, []);
 
   useEffect(() => {
-    if (!mounted) return;
+    if (!mounted || usesExternalSprite) return;
     const hideTimer = window.setTimeout(() => setBubbleVisible(false), 0);
     const showTimer = window.setTimeout(() => setBubbleVisible(true), 400);
     return () => { window.clearTimeout(hideTimer); window.clearTimeout(showTimer); };
-  }, [activeState, mounted]);
+  }, [activeState, mounted, usesExternalSprite]);
 
   useEffect(() => {
-    const onFocusIn = (event: FocusEvent) => setFormActive(event.target instanceof HTMLElement && Boolean(event.target.closest("form")));
+    const isContactField = (target: EventTarget | null) => target instanceof HTMLElement && Boolean(target.closest("[data-os-contact]"));
+    const onFocusIn = (event: FocusEvent) => { if (isContactField(event.target)) setFormActive(true); };
     let focusOutTimer: number | undefined;
     const onFocusOut = () => {
       window.clearTimeout(focusOutTimer);
-      focusOutTimer = window.setTimeout(() => setFormActive(document.activeElement instanceof HTMLElement && Boolean(document.activeElement.closest("form"))), 0);
+      focusOutTimer = window.setTimeout(() => {
+        if (!isContactField(document.activeElement) && !document.activeElement?.closest(".retro-clippy")) setFormActive(false);
+      }, 0);
     };
     document.addEventListener("focusin", onFocusIn);
     document.addEventListener("focusout", onFocusOut);
@@ -215,20 +223,33 @@ export function RetroClippy({ copy, state: forcedState, children, options = [], 
   // Al cambiar de esquina, la posición arrastrada se descarta (el anclaje por CSS manda).
   useEffect(() => { reset(); }, [corner, reset]);
 
+  function closeBubble() {
+    setBubbleVisible(false);
+    characterRef.current?.focus({ preventScroll: true });
+  }
+
   if (!mounted || container === null) return null;
 
   return createPortal(
     <div className="retro-clippy-portal" data-theme="xp" ref={boundsRef}>
       {!assistantVisible && !onHide ? <button className="retro-clippy-restore win-outset" type="button" onClick={() => { setAssistantVisible(true); setBubbleVisible(true); }} aria-label={copy.show}>ED?</button> :
-        <aside className="retro-clippy" ref={setNode} {...handlers} aria-label={copy.name} data-state={activeState} data-corner={corner}>
-          {bubbleVisible && <div className="retro-clippy-bubble" {...(quiet ? {} : { role: "status", "aria-live": "polite" as const })}>
-            <button className="retro-clippy-close" type="button" onClick={() => setBubbleVisible(false)} aria-label={copy.closeMessage}>×</button>
+        <aside className="retro-clippy" ref={setNode} {...handlers} aria-label={copy.name} data-state={activeState} data-corner={corner}
+          onKeyDown={(event) => {
+            if (event.key !== "Escape" || !bubbleVisible) return;
+            event.preventDefault();
+            event.stopPropagation();
+            closeBubble();
+          }}>
+          <button ref={characterRef} className="retro-clippy-character" type="button" aria-label={`${copy.name}. ${copy.dragHint}`}
+            aria-expanded={bubbleVisible} aria-controls={bubbleVisible ? bubbleId : undefined}
+            onClick={() => { setBubbleVisible(true); onInteract?.(); }} onKeyDown={onKeyDown}>
+            {character ?? <span className="retro-clippy-sprite" aria-hidden="true" key={activeState}/>}
+          </button>
+          {bubbleVisible && <div id={bubbleId} className="retro-clippy-bubble" {...(quiet ? {} : { role: "status", "aria-live": "polite" as const })}>
+            <button className="retro-clippy-close" type="button" onClick={closeBubble} aria-label={copy.closeMessage}>×</button>
             <div className="retro-clippy-copy">{children ?? stateCopy(copy)[activeState]}</div>
             {options.length > 0 && <div className="retro-clippy-actions">{options.map((option) => <button className="win-outset" type="button" key={option.label} onClick={option.onSelect}>{option.label}</button>)}</div>}
           </div>}
-          <button className="retro-clippy-character" type="button" aria-label={copy.dragHint} onClick={() => setBubbleVisible(true)} onKeyDown={onKeyDown}>
-            <span className="retro-clippy-sprite" aria-hidden="true" key={activeState}/>
-          </button>
           {onCorner && copy.changeCorner ? <button className="retro-clippy-corner win-outset" type="button" onClick={onCorner}>{copy.changeCorner}</button> : null}
           <button className="retro-clippy-hide win-outset" type="button" onClick={() => (onHide ? onHide() : setAssistantVisible(false))} aria-label={copy.hideLabel}>{copy.hide}</button>
         </aside>}

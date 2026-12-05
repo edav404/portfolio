@@ -7,6 +7,7 @@ import { APP_ICON, DESKTOP_APPS, START_PINNED, START_SYSTEM } from "./app-meta";
 import { preloadApp } from "./apps/registry";
 import { OsGlyph, XpIcon } from "./icons";
 import { EdavLogo } from "./logo";
+import { useOsCommands, useOsPrefs } from "./os-commands";
 import { useOsActions, useOsStatic } from "./os-context";
 import { usePocket } from "./use-pocket";
 
@@ -30,6 +31,8 @@ type Props = {
 export function StartPanel({ open, onClose, buttonRef, languageHref }: Props) {
   const { copy, hrefs } = useOsStatic();
   const actions = useOsActions();
+  const { switchUser } = useOsCommands();
+  const { displayName } = useOsPrefs();
   const pocket = usePocket();
   const panelRef = useRef<HTMLDivElement>(null);
   const [all, setAll] = useState(false);
@@ -49,7 +52,11 @@ export function StartPanel({ open, onClose, buttonRef, languageHref }: Props) {
   // en la hoja; Tab es el natural (sin bucle) y la barra de tareas sigue operable para cerrarla.
   useEffect(() => {
     if (!open || !pocket) return;
-    const behind = [document.getElementById("os-desktop"), document.querySelector<HTMLElement>(".xp-skip-link")].filter((el): el is HTMLElement => el !== null);
+    const behind = [
+      document.getElementById("os-desktop"),
+      document.getElementById("os-session-area"),
+      document.querySelector<HTMLElement>(".xp-skip-link"),
+    ].filter((el): el is HTMLElement => el !== null);
     behind.forEach((el) => el.setAttribute("inert", ""));
     panelRef.current?.focus({ preventScroll: true });
     return () => behind.forEach((el) => el.removeAttribute("inert"));
@@ -113,7 +120,7 @@ export function StartPanel({ open, onClose, buttonRef, languageHref }: Props) {
     <div id={START_PANEL_ID} ref={panelRef} className="xp-start" role="group" aria-label={copy.start.panel} tabIndex={-1} hidden={!open} onKeyDown={onPanelKeyDown} onBlur={onPanelBlur}>
       <div className="xp-start__head">
         <span className="xp-start__avatar"><EdavLogo size={32}/></span>
-        <span className="xp-start__user">{hrefs.owner}</span>
+        <span className="xp-start__user">{displayName || copy.boot.guestName}</span>
       </div>
       <div className="xp-start__body">
         <div className="xp-start__left" role="group" aria-label={copy.start.programsGroup}>
@@ -136,6 +143,10 @@ export function StartPanel({ open, onClose, buttonRef, languageHref }: Props) {
         </div>
       </div>
       <div className="xp-start__foot">
+        <button type="button" className="xp-start__item" onClick={() => { onClose(false); switchUser(); }}>
+          <XpIcon name="welcome"/>
+          <span className="xp-start__item-title">{copy.boot.switchUser}</span>
+        </button>
         <Link className="xp-start__item" href={hrefs.home} prefetch={false} onClick={() => onClose(false)}>
           <XpIcon name="help"/>
           <span className="xp-start__item-title">{copy.start.webView}</span>

@@ -59,7 +59,7 @@ export const Taskbar = memo(function Taskbar({ state, prefs, onPref }: Props) {
   const [helpOpen, setHelpOpen] = useState(false);
   const commands = useOsCommands();
   const assistantCollapsed = useAssistantCollapsed();
-  const assistantOn = prefs.assistant === "clippy" && !assistantCollapsed;
+  const assistantOn = prefs.assistant !== "none" && !assistantCollapsed;
   const pocket = usePocket();
   const ids = taskbarIds(state);
   const active = activeId(state);

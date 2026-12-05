@@ -9,8 +9,6 @@ import { useOsActions, useOsStatic } from "./os-context";
 type Props = {
   /** La URL inicial es un deep link a un proyecto (sin arranque). */
   deepLink: boolean;
-  /** Suena solo si el audio está activado y el usuario ya hizo un gesto. */
-  onSound: () => void;
 };
 
 /** ¿Ya hay foco del usuario dentro del SO (más allá del documento o de la raíz del escritorio)? */
@@ -26,7 +24,7 @@ function focusMoved(): boolean {
  * hidratar: se omite con deep link, `prefers-reduced-motion`, Pocket, foco ya movido o si la sesión ya lo
  * vio. Cualquier clic, tecla o Esc lo salta (sin consumir el evento). Al terminar NO mueve el foco.
  */
-export function Boot({ deepLink, onSound }: Props) {
+export function Boot({ deepLink }: Props) {
   const { copy } = useOsStatic();
   const actions = useOsActions();
   const [phase, setPhase] = useState<"off" | "on" | "fade">("off");
@@ -47,10 +45,10 @@ export function Boot({ deepLink, onSound }: Props) {
         alreadyShown: wasBootShown(storage),
       });
       markBootShown(storage);
-      if (reason === null) { setPhase("on"); onSound(); }
+      if (reason === null) setPhase("on");
     }, 0);
     return () => window.clearTimeout(timer);
-  }, [deepLink, onSound]);
+  }, [deepLink]);
 
   useEffect(() => {
     if (phase === "off") return;

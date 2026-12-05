@@ -2,10 +2,10 @@
 
 /* eslint-disable @next/next/no-img-element -- Last.fm devuelve dominios de portada variables. */
 
-import { useEffect, useRef, useState } from "react";
+import { useContext, useEffect, useRef, useState } from "react";
 import { format } from "@/content/format";
 import { profile } from "@/content/profile";
-import { useOsStatic } from "../os-context";
+import { OsHiddenTrackContext, useOsActions, useOsStatic } from "../os-context";
 import { useWindowHidden } from "./window-visibility";
 import styles from "./media.module.css";
 
@@ -23,6 +23,34 @@ const BARS = Array.from({ length: 24 }, (_, index) => 18 + ((index * 17) % 68));
  * reanuda. No reproduce audio (los datos son «lo que estoy escuchando»).
  */
 export default function Media() {
+  const hiddenTrack = useContext(OsHiddenTrackContext);
+  return hiddenTrack ? <Velkommen/> : <LastFm/>;
+}
+
+function Velkommen() {
+  const { copy } = useOsStatic();
+  const actions = useOsActions();
+  const t = copy.easterEgg;
+  return (
+    <section className={styles.player} aria-label={t.radio}>
+      <div className={styles.titlebar}><strong>{copy.music.titlebar}</strong><span>{t.radio}</span></div>
+      <div className={styles.screen}>
+        <span className={styles.cover} aria-hidden="true">♪</span>
+        <div className={styles.info}>
+          <strong className={styles.track}>Velkommen</strong>
+          <p className={styles.artist}>Stan LePard</p>
+          <p className={styles.artist}>{t.velkommenNote}</p>
+        </div>
+      </div>
+      <div className={styles.footer}>
+        <button type="button" className="xp-button" onClick={actions.returnToRadio}>{t.backToRadio}</button>
+        <a href="https://soundcloud.com/stanlepard/1996-internet-starter-kit-velkommen-original-mix" target="_blank" rel="noopener noreferrer">{t.listen} · SoundCloud</a>
+      </div>
+    </section>
+  );
+}
+
+function LastFm() {
   const { copy } = useOsStatic();
   const t = copy.music;
   const root = useRef<HTMLElement>(null);

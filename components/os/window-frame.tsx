@@ -154,6 +154,7 @@ export const WindowFrame = memo(function WindowFrame({ win, z, active, title, ba
       data-minimized={win.minimized}
       data-maximized={win.maximized}
       hidden={win.minimized}
+      inert={win.minimized}
       style={geometryStyle(win, z)}
       onPointerDownCapture={active ? undefined : () => actions.focus(id)}
       onFocusCapture={active ? undefined : () => actions.focus(id)}

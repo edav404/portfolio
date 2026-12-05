@@ -22,7 +22,7 @@ import { osProjectDetail } from "@/lib/os-project-detail";
 
 /**
  * Vistas de servidor de `/os/` y `/en/os/` (docs/arquitectura-os.md §1). El único módulo que resuelve
- * `ui.osShell` y el catálogo de proyectos: el shell cliente recibe todo por props (un solo idioma en el
+ * `ui.os` y el catálogo de proyectos: el shell cliente recibe todo por props (un solo idioma en el
  * bundle). El catálogo (`osProjectSlugs`) es la única fuente de parámetros, metadata y listados.
  */
 
@@ -33,14 +33,14 @@ export function osProjectParams() {
 
 /** `noindex, follow`, canonical y `og:url` propios; sin hreflang (ruta no indexable). */
 export function osMetadata(locale: Locale) {
-  const { meta } = uiFor(locale, "osShell");
+  const { meta } = uiFor(locale, "os");
   return buildMetadata({ route: "os", locale, title: meta.title, description: meta.description });
 }
 
 export function osProjectMetadata(locale: Locale, slug: string) {
   const project = getOsProject(slug);
   if (!project) return {};
-  const { meta } = uiFor(locale, "osShell");
+  const { meta } = uiFor(locale, "os");
   const title = projectTitle(project, locale);
   return buildMetadata({
     route: "osProject", params: { slug: project.slug }, locale,
@@ -82,8 +82,7 @@ function osLanguageIndex(locale: Locale): Record<string, string> {
  * mensaje visible, localizado y enfocable, más los proyectos como enlaces reales.
  */
 export function OsLayoutView({ locale, children }: { locale: Locale; children: React.ReactNode }) {
-  const text = uiFor(locale, "osShell");
-  const legacy = uiFor(locale, "os");
+  const text = uiFor(locale, "os");
   const projects = projectIndex(locale);
   const other: Locale = locale === "es" ? "en" : "es";
   const copy: OsCopy = {
@@ -91,16 +90,16 @@ export function OsLayoutView({ locale, children }: { locale: Locale; children: R
     taskbar: text.taskbar, contextMenu: text.contextMenu, shortcuts: text.shortcuts, announce: text.announce, project: text.project, pocket: text.pocket,
     noscript: text.noscript, fallback: text.fallback,
     gallery: text.gallery, errors: text.errors, settings: text.settings, boot: text.boot, clippy: text.clippy, aboutApp: text.aboutApp,
-    servicesApp: text.servicesApp, contactApp: text.contactApp, terminal: text.terminal,
+    servicesApp: text.servicesApp, contactApp: text.contactApp, terminal: text.terminal, mines: text.mines, easterEgg: text.easterEgg,
     music: uiFor(locale, "music"), contactForm: uiFor(locale, "contactForm"),
   };
   const welcome: WelcomeCopy = {
-    kicker: legacy.welcome.kicker,
-    title: legacy.welcome.title,
-    intro: format(legacy.welcome.intro, { name: profile.name, role: roleInSentence(profile.headline[locale], locale) }),
-    exploreWork: legacy.welcome.exploreWork,
-    startProject: legacy.welcome.startProject,
-    projectsCount: format(legacy.welcome.projectsCount, { count: projects.length }),
+    kicker: text.welcome.kicker,
+    title: text.welcome.title,
+    intro: format(text.welcome.intro, { name: profile.name, role: roleInSentence(profile.headline[locale], locale) }),
+    exploreWork: text.welcome.exploreWork,
+    startProject: text.welcome.startProject,
+    projectsCount: format(text.welcome.projectsCount, { count: projects.length }),
   };
   const hrefs: OsHrefs = {
     home: href("home", locale),
@@ -108,7 +107,6 @@ export function OsLayoutView({ locale, children }: { locale: Locale; children: R
     languageIndex: osLanguageIndex(locale),
     languageFallback: hrefFor({ route: "os" }, other),
     otherLocale: other,
-    owner: profile.name,
   };
   const noscript = (
     <noscript>

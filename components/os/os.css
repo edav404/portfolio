@@ -3,9 +3,8 @@
    --------------------------------------------------------------------------
    CSS puro + SVG propios (components/os/icons, logo.tsx). Sin assets de
    Microsoft, sin Tahoma ni Bliss. Todo cuelga de `.os-root`; no redefine
-   ningún token global, así que convive con app/desktop.css (overlay) hasta
-   el corte O9. Las clases llevan prefijo `xp-` (y `os-root`, `os-wallpaper`,
-   `os-windows`, `os-desktop-icons`) para no chocar con las `.os-*` del overlay.
+   ningún token global. Las clases llevan prefijo `xp-` (y `os-root`, `os-wallpaper`,
+   `os-windows`, `os-desktop-icons`).
 
    Regla de este archivo: SIN hex, rgba, z-index numérico ni box-shadow literal
    fuera del bloque de tokens `.os-root { ... }` (sección 1). Los colores salen
@@ -29,7 +28,7 @@
      .xp-window[data-maximized="true"]     llena .os-windows
      .xp-window[data-interacting="true"]   arrastrando/redimensionando
      .xp-task[data-active] / [data-minimized], [aria-pressed], [aria-expanded]
-     .os-root.is-crt  o  .xp-crt.is-on     efecto de pantalla antigua
+     .os-root[data-crt]                   efecto de pantalla antigua
    Pocket (<= 768 px) lo resuelve este CSS ya en SSR (§5.4); el JS solo espeja.
 
    Contraste (calculado, WCAG 2.x): texto >= 4,5:1 y componentes >= 3:1. Los
@@ -247,6 +246,8 @@
   overflow-wrap: anywhere;
 }
 .xp-icon:hover { background: var(--xp-icon-hover-bg); }
+.xp-icon svg { transition: transform 110ms ease-out; }
+.xp-icon:active svg { transform: scale(.93); }
 .xp-icon[aria-pressed="true"],
 .xp-icon[data-selected="true"],
 .xp-icon[aria-current="true"] { background: var(--xp-icon-hover-bg); }
@@ -309,10 +310,12 @@
   /* `backwards` (no `both`): con `forwards` el ultimo fotograma (`transform: none`) pisaria el `transform` en linea
      que escribe el arrastre (O5); la animacion solo aplica su estado inicial antes de empezar. */
   animation: xp-window-in var(--xp-dur) var(--xp-ease) backwards;
+  transition: opacity 120ms ease-out, display 120ms allow-discrete;
 }
 .xp-window[data-active="true"] { background: var(--xp-frame); box-shadow: var(--xp-shadow-window); }
 .xp-window[data-minimized="true"],
 .xp-window[hidden] { display: none; }
+.xp-window[data-minimized="true"] { opacity: 0; pointer-events: none; }
 .xp-window[data-maximized="true"] {
   /* El shell pone left/top/width/height inline: la ventana maximizada los ignora. */
   inset: 0 !important;
@@ -824,6 +827,7 @@
 .xp-start__allpanel[hidden] { display: none; }
 .xp-start__foot {
   display: flex;
+  flex-wrap: wrap;
   justify-content: flex-end;
   gap: var(--space-4);
   flex: none;
@@ -860,7 +864,7 @@
 
 /* --------------------------------------------------------------------------
    9. Efecto de pantalla antigua (CRT): apagado, solo CSS estático (Q5)
-   Conmutable con .is-crt en .os-root o .is-on en .xp-crt. Sin WebGL ni animación.
+   La raíz del SO define la intensidad. Sin WebGL ni animación.
    Con él encendido las líneas oscurecen <= 8 % (texto y fondo por igual): el peor par,
    blanco sobre el verde de Inicio, baja de 4,92 a 4,70:1 y el título activo de 5,06
    a 4,63:1 (siguen >= 4,5). Opcional y apagado por defecto.
@@ -873,8 +877,9 @@
   background: var(--xp-crt-lines), var(--xp-crt-vignette);
   pointer-events: none;
 }
-.xp-crt.is-on,
-.os-root.is-crt .xp-crt { display: block; }
+.os-root:is([data-crt="soft"], [data-crt="medium"], [data-crt="strong"]) .xp-crt { display: block; }
+.os-root[data-crt="soft"] .xp-crt { opacity: .27; }
+.os-root[data-crt="medium"] .xp-crt { opacity: .6; }
 
 /* --------------------------------------------------------------------------
    10. "XP Pocket" (<= 768 px): lanzador, una pantalla activa, hoja de Inicio
@@ -988,8 +993,6 @@
   .xp-balloon { left: var(--space-4); max-width: none; }
   .xp-nudge { left: var(--space-4); right: var(--space-4); width: auto; }
 
-  /* Sin efecto de pantalla antigua en Pocket */
-  .os-root.os-root .xp-crt { display: none; }
 }
 
 /* --------------------------------------------------------------------------
@@ -1209,6 +1212,36 @@
   image-rendering: pixelated;
 }
 .os-root .retro-clippy-character:active { cursor: grabbing; }
+.os-root .retro-clippy-character:has(.os-agent-sprite) { width: auto; height: auto; min-width: 72px; min-height: 72px; }
+.os-agent-sprite { display: grid; place-items: center; pointer-events: none; }
+.os-agent-native { position: relative !important; inset: auto !important; z-index: auto !important; }
+.os-agent-native > div { position: absolute; inset: 0; }
+
+.os-session-panel {
+  position: absolute;
+  inset-inline-start: var(--space-4);
+  bottom: calc(var(--xp-taskbar-h) + var(--space-5));
+  z-index: var(--z-os-assistant);
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-4);
+  width: min(360px, calc(100% - 2 * var(--space-4)));
+  max-height: calc(100% - var(--xp-taskbar-h) - 2 * var(--space-5));
+  overflow: auto;
+  box-sizing: border-box;
+  padding: var(--space-5);
+  color: var(--xp-ink);
+  background: var(--xp-panel, #f4f2e9);
+  border: 1px solid var(--xp-edge);
+  border-radius: var(--xp-radius-window);
+  box-shadow: var(--xp-shadow-window);
+  font: var(--xp-text-sm) / 1.4 var(--xp-font);
+}
+.os-session-panel h2 { font-size: 1.1em; margin: 0 0 var(--space-2); }
+.os-session-panel p { margin: 0 0 var(--space-3); }
+.os-session-panel form { min-width: 0; flex: 1; }
+.os-session-panel label { display: grid; gap: var(--space-2); margin-bottom: var(--space-3); }
+.os-session-panel__actions { display: flex; gap: var(--space-2); flex-wrap: wrap; }
 .os-root .retro-clippy-sprite {
   --clippy-y: 25%;
   display: block;
@@ -1226,6 +1259,7 @@
 .os-root .retro-clippy[data-state="SEARCHING"] .retro-clippy-sprite { --clippy-y: 75%; }
 .os-root .retro-clippy[data-state="CONFUSED"] .retro-clippy-sprite { --clippy-y: 100%; }
 .os-root .retro-clippy-bubble {
+  order: -1;
   position: relative;
   width: 268px;
   max-width: 100%;

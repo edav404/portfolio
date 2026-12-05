@@ -3,23 +3,24 @@
 import dynamic from "next/dynamic";
 import { useCallback, type CSSProperties, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { clearCorner, coversFocus, cornerBox, overlaps } from "@/lib/os/assistant";
-import { CORNERS, type Corner, type Prefs } from "@/lib/os/prefs";
+import { AGENTS, CORNERS, type Corner, type Prefs } from "@/lib/os/prefs";
 import { useBalloonVisible } from "./balloon";
+import { focusElement, isUsableElement } from "./focus-manager";
 import { useOsCommands, useOsPrefs } from "./os-commands";
 import { useOsActions, useOsStatic } from "./os-context";
 import type { OsCopy } from "./types";
 
 /**
- * Mascota del SO (docs/arquitectura-os.md §5.4b). `RetroClippy` entra por `next/dynamic` (su código y el
- * del arrastre NO viajan en el núcleo) y solo se monta tras hidratar y con el hilo libre. Su portal va
+ * Asistente del SO (docs/arquitectura-os.md §5.4b). El motor y el arrastre se cargan
+ * tras hidratar y con el hilo libre. El portal va
  * DENTRO de `.os-root` (capa `--z-os-assistant`), no en `document.body`.
  *
- * - Activada por defecto, descartable de forma persistente (`prefs.assistant`), sin sonidos.
+ * - Clippy por defecto, con elección persistente de agente y sonidos ligados al volumen del SO.
  * - Esquina configurable (`prefs.assistantCorner`); «Cambiar de esquina» es la alternativa sin arrastre.
  * - 2.4.11: ante `focusin` (y al cambiar el diseño) si el elemento enfocado queda bajo ella, se aparta a
  *   otra esquina libre; si ninguna lo está, se colapsa (se vuelve a mostrar desde la bandeja).
  */
-const RetroClippy = dynamic(() => import("@/components/desktop/RetroClippy").then((m) => m.RetroClippy), { ssr: false });
+const RetroClippy = dynamic(() => import("./clippy-agent").then((m) => m.ClippyAgent), { ssr: false });
 
 // --- Colapso transitorio (no se persiste: no es una decisión del usuario) -------------------------
 const listeners = new Set<() => void>();
@@ -36,9 +37,9 @@ export function useAssistantCollapsed(): boolean {
 
 /** Botón de la bandeja: muestra u oculta (colapsada = oculta; mostrar la restaura). */
 export function toggleAssistant(prefs: Prefs, onPref: (patch: Partial<Prefs>) => void): void {
-  if (prefs.assistant === "clippy" && !collapsed) { onPref({ assistant: "none" }); return; }
+  if (prefs.assistant !== "none" && !collapsed) { onPref({ assistant: "none" }); return; }
   setAssistantCollapsed(false);
-  if (prefs.assistant !== "clippy") onPref({ assistant: "clippy" });
+  if (prefs.assistant === "none") onPref({ assistant: prefs.lastAgent });
 }
 
 export function cornerLabel(corner: Corner, t: OsCopy["settings"]): string {
@@ -64,7 +65,7 @@ export function Assistant() {
   // Esquina elegida por la evasión del foco; vale solo mientras la preferencia no cambie.
   const [auto, setAuto] = useState<{ base: Corner; corner: Corner } | null>(null);
   const corner = auto && auto.base === prefs.assistantCorner ? auto.corner : prefs.assistantCorner;
-  const show = prefs.assistant === "clippy" && !isCollapsed;
+  const show = prefs.assistant !== "none" && !isCollapsed;
   const lift = balloonVisible && corner === "bottom-right" ? liftPx : 0;
 
   // Tras hidratar y con el hilo libre: el chunk de la mascota no compite con el arranque.
@@ -141,7 +142,12 @@ export function Assistant() {
     };
   }, [show, layer, corner, actions, copy]);
 
-  const onHide = useCallback(() => commands.setPref({ assistant: "none" }), [commands]);
+  const onHide = useCallback(() => {
+    const tray = layer?.closest(".os-root")?.querySelector<HTMLElement>(`.xp-tray__btn[aria-label="${CSS.escape(copy.taskbar.assistant)}"]`);
+    if (isUsableElement(tray)) focusElement(tray);
+    else commands.focusDesktop();
+    commands.setPref({ assistant: "none" });
+  }, [commands, copy.taskbar.assistant, layer]);
   const onCorner = useCallback(() => commands.setPref({ assistantCorner: nextCorner(cornerRef.current) }), [commands]);
   const options = [
     { label: copy.clippy.viewProjects, onSelect: () => actions.open("projects") },
@@ -150,7 +156,10 @@ export function Assistant() {
 
   return (
     <div className="os-assistant-slot" ref={setLayer} data-corner={corner} style={lift ? ({ "--os-assistant-lift": `${lift}px` } as CSSProperties) : undefined}>
-      {show && ready && layer ? <RetroClippy copy={copy.clippy} container={layer} corner={corner} onHide={onHide} onCorner={onCorner} quiet options={options}/> : null}
+      {show && ready && layer ? (
+        <RetroClippy key={prefs.assistant} agent={prefs.assistant} copy={{ ...copy.clippy, name: AGENTS[prefs.assistant] }}
+          container={layer} corner={corner} onHide={onHide} onCorner={onCorner} quiet options={options}/>
+      ) : null}
     </div>
   );
 }
