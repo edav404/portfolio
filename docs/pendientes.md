@@ -122,7 +122,23 @@ Implementada en la rama `fase/5-dos-modos` a partir de `AUDITORIA-2026-12-04.md`
 - [ ] En producción: comprobar que Cloudflare/Coolify no inyectan scripts que la CSP bloquearía
 - [ ] Revisión visual en navegador real de la portada nueva, el interruptor y el protector
 
-## Fase 6 — Mascotas
+## Fase 6 — Lanzamiento (plan: `docs/plan-fases-6-8.md`)
+
+> Desde el 2026-12-05 la numeración cambia: la antigua «Fase 8 · Despliegue» se adelanta aquí, y Mascotas y Pulido pasan a la Fase 7. Las listas de abajo, con su número antiguo, siguen siendo el detalle de esos temas.
+
+Implementada en la rama `fase/6-lanzamiento` (local, sin publicar). PR de las Fases 4 y 5: edav404/portfolio#2.
+
+- [x] Portadas provisionales con tecnologías neutras en idioma (sin «Mobile app» en ES; Motila es web)
+- [x] Herramientas de despliegue: `npm run deploy` (API de Coolify, `--dry-run`, secretos enmascarados), smoke y `csp:check` contra URL remota, runbook `docs/despliegue-fase6.md`
+- [x] Casos de estudio: modelo `caseStudy`, vistas web y SO, JSON-LD `SoftwareApplication`, guion `docs/entrevista-casos.md` (sin contenido hasta la entrevista)
+- [x] Revisión del inglés en `docs/revision-en.md` (72 cambios propuestos, sin aplicar)
+- [x] CV: ya existía (react-pdf en `/cv/…pdf`, enlaces en web y SO); ahora sin teléfono y a una columna apta para ATS
+- [ ] Despliegue real: crear `private/coolify.env`, fusionar el PR #2, `npm run deploy`, verificar en producción
+- [ ] Entrevista de Vaulto y Encorely, capturas reales y carga de `caseStudy`
+- [ ] Aprobar filas de `docs/revision-en.md` y aplicarlas; enviar el sitemap a Search Console
+- [ ] `docs/auditoria/02-ui-ux-tokens.md` UX-02 obsoleto (el CV ya se enlaza)
+
+## Fase 6 (antigua) — Mascotas → ahora Fase 7
 
 - [x] 🟠 MAS-01 Usar los sprites, animaciones y sonidos de `clippyjs`. Cargar bajo demanda solo el agente elegido.
 - [ ] 🟠 MAS-02 Textos bilingües · MAS-03 descarte persistente · MAS-04 live region moderada
@@ -132,7 +148,7 @@ Implementada en la rama `fase/5-dos-modos` a partir de `AUDITORIA-2026-12-04.md`
 - [ ] 🟠 MAS-11 Confirmar condiciones de publicación de los recursos de los agentes. El aviso del repositorio distingue el código MIT de los recursos de terceros. Los diez agentes están disponibles en la versión local.
 - [ ] 🟡 Confirmar plazo de respuesta "menos de 24 h" del guion
 
-## Fase 7 — Pulido rendimiento / accesibilidad / SEO
+## Fase 7 (antigua) — Pulido rendimiento / accesibilidad / SEO → ahora Fase 7
 
 - [ ] 🟠 PERF-03 Optimización de imágenes (quitar `unoptimized`, `sharp` en Docker)
 - [ ] 🟠 SEO-07 Quitar FAQ plantillada · SEO-08 JSON-LD completo (Person `@id`, WebSite, BreadcrumbList)
@@ -143,7 +159,7 @@ Implementada en la rama `fase/5-dos-modos` a partir de `AUDITORIA-2026-12-04.md`
 - [ ] 🟡 CNT-08 Revisar si se autoriza nombrar el programa y el área de Servicios Nutresa
 - [ ] 🟡 A11Y-09 pausa de movimiento · A11Y-10 formulario · PERF-10 / PERF-11 transiciones y caché
 
-## Fase 8 — Despliegue y cierre
+## Fase 8 (antigua) — Despliegue y cierre → ahora Fase 6
 
 - [ ] 🟠 INF-07 Cloudflare Tunnel hacia HTTPS de Traefik; DNS-01 si 80/443 cerrados
 - [ ] 🟠 SEC-01 Traefik `trustedIPs` o `CLIENT_IP_HEADER` verificados en el servidor real
