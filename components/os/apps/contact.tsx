@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
 import { OTHER_SERVICE, otherServiceLabel, resolveServiceSlug, services } from "@/content/services";
 import { CONTACT_ENDPOINT, submitContact } from "@/lib/contact/submit";
+import { CONTACT_ENCTYPE, CONTACT_LIMITS } from "@/lib/contact/native";
 import { clearSent, isContactDirty, type ContactDraft } from "@/lib/os/contact-submit";
 import { isUsableElement } from "../focus-manager";
 import { useCloseConfirm, useWindowGuard, useWindowId } from "../window-guard";
@@ -11,6 +12,7 @@ import { subscribeContactPrefill, takeContactPrefill } from "./contact-prefill";
 import { useInitialControlFocus } from "./window-visibility";
 import styles from "./app-ui.module.css";
 
+const noopSubscribe = () => () => {};
 type Status = "idle" | "sending" | "success" | "error";
 type Draft = ContactDraft;
 const EMPTY: Draft = { name: "", email: "", service: "", message: "" };
@@ -27,6 +29,8 @@ export default function Contact() {
   const { locale, copy } = useOsStatic();
   const actions = useOsActions();
   const id = useWindowId();
+  // Sin JS el navegador valida con los atributos HTML; con JS `submit` llama a reportValidity.
+  const hydrated = useSyncExternalStore(noopSubscribe, () => true, () => false);
   const t = copy.contactApp;
   const form = copy.contactForm;
   const [draft, setDraft] = useState<Draft>(EMPTY);
@@ -131,14 +135,14 @@ export default function Contact() {
           </div>
         </div>
       ) : null}
-      <form className={styles.form} data-os-contact method="post" action={CONTACT_ENDPOINT} onSubmit={submit} noValidate>
+      <form className={styles.form} data-os-contact method="post" action={CONTACT_ENDPOINT} encType={CONTACT_ENCTYPE} onSubmit={submit} noValidate={hydrated}>
         <input type="hidden" name="locale" value={locale} />
         <div className={styles.row}>
           <label className={styles.label}>{form.name}
-            <input ref={firstField} className={`xp-field ${styles.field}`} name="name" autoComplete="name" minLength={2} required placeholder={form.namePlaceholder} value={draft.name} onChange={update("name")}/>
+            <input ref={firstField} className={`xp-field ${styles.field}`} name="name" autoComplete="name" minLength={CONTACT_LIMITS.name.min} maxLength={CONTACT_LIMITS.name.max} required placeholder={form.namePlaceholder} value={draft.name} onChange={update("name")}/>
           </label>
           <label className={styles.label}>{form.email}
-            <input className={`xp-field ${styles.field}`} name="email" type="email" autoComplete="email" required placeholder={form.emailPlaceholder} value={draft.email} onChange={update("email")}/>
+            <input className={`xp-field ${styles.field}`} name="email" type="email" autoComplete="email" maxLength={CONTACT_LIMITS.email.max} required placeholder={form.emailPlaceholder} value={draft.email} onChange={update("email")}/>
           </label>
         </div>
         <label className={styles.label}>{form.service}
@@ -149,7 +153,7 @@ export default function Contact() {
           </select>
         </label>
         <label className={styles.label}>{form.message}
-          <textarea className={`xp-field ${styles.field} ${styles.textarea}`} name="message" minLength={20} required rows={6} placeholder={form.messagePlaceholder} value={draft.message} onChange={update("message")}/>
+          <textarea className={`xp-field ${styles.field} ${styles.textarea}`} name="message" minLength={CONTACT_LIMITS.message.min} maxLength={CONTACT_LIMITS.message.max} required rows={6} placeholder={form.messagePlaceholder} value={draft.message} onChange={update("message")}/>
         </label>
         <label className={styles.honeypot} aria-hidden="true">{form.honeypot}<input name="website" tabIndex={-1} autoComplete="off"/></label>
         <div className={styles.actions}>

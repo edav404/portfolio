@@ -8,7 +8,7 @@
  */
 import { href } from "@/content/routes";
 import { defaultLocale, locales, type Locale } from "@/content/types";
-import type { ContactErrorCode } from "@/content/contact-errors";
+import { isContactErrorCode, type ContactErrorCode } from "@/content/contact-errors";
 
 export type ContactOutcome = { ok: true } | { ok: false; code: ContactErrorCode };
 
@@ -46,4 +46,37 @@ export function statusAnchor(outcome: ContactOutcome): string {
 export function contactReturnUrl(locale: Locale, outcome: ContactOutcome): string {
   const query = outcome.ok ? "enviado=1" : `error=${outcome.code}`;
   return `${href("contact", locale)}?${query}#${statusAnchor(outcome)}`;
+}
+
+/**
+ * Límite del cuerpo de `/api/contact`. Ambos formularios se envían como `multipart/form-data` (`CONTACT_ENCTYPE`):
+ * así el envío nativo pesa lo mismo que el de `fetch` (`FormData`). Con urlencoded, 3.000 caracteres CJK
+ * ocupan ~27 KB (cada byte UTF-8 se escribe como `%XX`) frente a ~9,4 KB en multipart.
+ */
+export const MAX_CONTACT_BODY_BYTES = 20_000;
+export const CONTACT_ENCTYPE = "multipart/form-data";
+
+/** Restricciones HTML del formulario: reflejan la validación del servidor (`app/api/contact/route.ts`). */
+export const CONTACT_LIMITS = {
+  name: { min: 2, max: 120 },
+  email: { max: 254 },
+  message: { min: 20, max: 5_000 },
+} as const;
+
+/** Lee `?enviado=1` / `?error=<code>` (solo códigos conocidos). Cualquier otra cosa es `null`. */
+export function readContactStatus(search: string): ContactOutcome | null {
+  const params = new URLSearchParams(search);
+  const error = params.get("error");
+  if (isContactErrorCode(error)) return { ok: false, code: error };
+  if (params.get("enviado") === "1") return { ok: true };
+  return null;
+}
+
+/** Quita `enviado`, `error` y el hash de la URL conservando el resto (p. ej. `?servicio=`). */
+export function cleanContactUrl(pathname: string, search: string): string {
+  const params = new URLSearchParams(search);
+  params.delete("enviado");
+  params.delete("error");
+  const rest = params.toString();
+  return rest ? `${pathname}?${rest}` : pathname;
 }

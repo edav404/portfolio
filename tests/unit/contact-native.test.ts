@@ -102,3 +102,41 @@ describe("submitContact", () => {
     expect(await submitContact(data, copy, { fetcher: down, signal: controller.signal })).toMatchObject({ aborted: true });
   });
 });
+
+import { CONTACT_LIMITS, MAX_CONTACT_BODY_BYTES, cleanContactUrl, readContactStatus } from "@/lib/contact/native";
+
+describe("estado en la query (hidratado)", () => {
+  it("lee solo códigos conocidos y enviado=1", () => {
+    expect(readContactStatus("?enviado=1")).toEqual({ ok: true });
+    expect(readContactStatus("?error=rate_limited")).toEqual({ ok: false, code: "rate_limited" });
+    expect(readContactStatus("?error=<script>")).toBeNull();
+    expect(readContactStatus("?enviado=0")).toBeNull();
+    expect(readContactStatus("")).toBeNull();
+    expect(readContactStatus("?servicio=web&error=invalid")).toEqual({ ok: false, code: "invalid" });
+  });
+  it("limpia enviado/error y conserva el resto", () => {
+    expect(cleanContactUrl("/contacto/", "?enviado=1")).toBe("/contacto/");
+    expect(cleanContactUrl("/contacto/", "?servicio=web&error=invalid")).toBe("/contacto/?servicio=web");
+  });
+});
+
+describe("tamaño del envío nativo", () => {
+  const cjk = "漢".repeat(3000);
+  const fields = { locale: "es", name: "Ana", email: "ana@example.com", service: "web", message: cjk, website: "" };
+  it("multipart (enctype elegido) cabe en el límite; urlencoded no", async () => {
+    const form = new FormData();
+    for (const [k, v] of Object.entries(fields)) form.set(k, v);
+    const multipart = new Uint8Array(await new Response(form).arrayBuffer()).byteLength;
+    const urlencoded = new TextEncoder().encode(new URLSearchParams(fields).toString()).byteLength;
+    expect(multipart).toBeLessThan(MAX_CONTACT_BODY_BYTES);
+    expect(urlencoded).toBeGreaterThan(MAX_CONTACT_BODY_BYTES);
+  });
+  it("el mensaje máximo (5.000 CJK) cabe en multipart", async () => {
+    const form = new FormData();
+    form.set("message", "漢".repeat(CONTACT_LIMITS.message.max));
+    form.set("name", "x".repeat(CONTACT_LIMITS.name.max));
+    form.set("email", "x".repeat(CONTACT_LIMITS.email.max));
+    const size = new Uint8Array(await new Response(form).arrayBuffer()).byteLength;
+    expect(size).toBeLessThan(MAX_CONTACT_BODY_BYTES);
+  });
+});

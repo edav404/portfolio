@@ -3,14 +3,14 @@ import type { ContactErrorCode } from "@/content/contact-errors";
 import { describeSmtpError, EMAIL_RE, getMailConfig, sendMail } from "@/lib/server/mailer";
 import { clientKey, createRateLimiter } from "@/lib/server/rate-limit";
 import { isSameOriginRequest } from "@/lib/server/same-origin";
-import { contactReturnUrl, resolveLocale, wantsRedirect } from "@/lib/contact/native";
+import { contactReturnUrl, MAX_CONTACT_BODY_BYTES, resolveLocale, wantsRedirect } from "@/lib/contact/native";
 
 // Por IP (IPv6 agrupada por /64) y global (protege el SMTP aunque roten las IP).
 const perIp = createRateLimiter({ name: "contact", limit: 5, windowMs: 10 * 60_000 });
 const globalLimit = createRateLimiter({ name: "contact-global", limit: 40, windowMs: 60 * 60_000, maxKeys: 1 });
 const GLOBAL_KEY = "all";
 
-const MAX_BODY_BYTES = 20_000;
+const MAX_BODY_BYTES = MAX_CONTACT_BODY_BYTES;
 /** Tiempo máximo para recibir el cuerpo completo (frena clientes que envían muy despacio). */
 const BODY_TIMEOUT_MS = 10_000;
 const ALLOWED_TYPES = ["multipart/form-data", "application/x-www-form-urlencoded"];
