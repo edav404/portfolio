@@ -246,7 +246,7 @@ Worktree desechable sobre `d58085b`, `next build` + `node .next/standalone/serve
 
 ### 9.2 Alternativa `global-not-found` (experimental)
 
-`experimental.globalNotFound: true` + `app/global-not-found.tsx` (documento propio con `globals.css`): `/_not-found` vuelve a ser ○ y todo lo que no casa con ninguna ruta sale **renderizado en servidor**: 404, `<html lang>` fijo, `noindex`, icono, hoja de estilos y `<title>` propio. Se comprobó también que un slug rechazado por `dynamicParams=false` **sin** catch-all cuenta como "sin ruta" y va al global, y que `/_next/static/x.js` vuelve al 404 `text/plain` de Next. Limitación: no es localizable. El componente puede ser dinámico, pero las cabeceras que recibe son solo `host, user-agent, accept, x-forwarded-*`: no hay ruta de la petición sin `proxy.ts` (descartado por D3).
+`experimental.globalNotFound: true` + `app/global-not-found.tsx` (documento propio con `base.css` y `site.css`): `/_not-found` vuelve a ser ○ y todo lo que no casa con ninguna ruta sale **renderizado en servidor**: 404, `<html lang>` fijo, `noindex`, icono, hoja de estilos y `<title>` propio. Se comprobó también que un slug rechazado por `dynamicParams=false` **sin** catch-all cuenta como "sin ruta" y va al global, y que `/_next/static/x.js` vuelve al 404 `text/plain` de Next. Limitación: no es localizable. El componente puede ser dinámico, pero las cabeceras que recibe son solo `host, user-agent, accept, x-forwarded-*`: no hay ruta de la petición sin `proxy.ts` (descartado por D3).
 
 Variante híbrida medida (global + solo el catch-all EN):
 
@@ -292,7 +292,7 @@ Estructura (simplificación de §8: sin grupo `(en)`):
 
 ```
 app/en/
-  layout.tsx                ← raíz EN: rootMetadata("en"); <Document locale="en">; importa globals.css
+  layout.tsx                ← raíz EN: rootMetadata("en"); <Document locale="en">; importa styles/base.css; los layouts `(site)` importan styles/site.css
   (site)/
     layout.tsx · template.tsx   ← <SiteShell locale="en"> (mismo ThemeRoot classic; data-page="home" en /en/)
     not-found.tsx               ← <NotFoundView locale="en">

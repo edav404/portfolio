@@ -74,20 +74,6 @@ export const pages = {
         en: "During my Digital Accelerator internship at Servicios Nutresa, I contributed to migrating and modernizing internal solutions with Microsoft 365: Power Apps, Power BI and SharePoint.",
       },
     },
-    summary: {
-      windowTitle: { es: "quick_read.txt", en: "quick_read.txt" },
-      eyebrow: { es: "Resumen", en: "Summary" },
-      title: { es: "Desarrollo a la medida y automatización de procesos.", en: "Custom development and process automation." },
-    },
-    featured: {
-      eyebrow: { es: "Proyectos destacados", en: "Featured projects" },
-      title: { es: "Proyectos que resuelven algo real.", en: "Projects that solve real problems." },
-      copy: {
-        es: "E-commerce, sitios corporativos y rediseños para clientes en Colombia, México y Estados Unidos.",
-        en: "E-commerce, corporate websites and redesigns for clients in Colombia, Mexico and the United States.",
-      },
-      cta: { es: "Ver los {count} proyectos", en: "View all {count} projects" },
-    },
     services: {
       eyebrow: { es: "Para clientes", en: "For clients" },
       title: { es: "¿Necesitas un sitio o automatizar algo?", en: "Need a website or something automated?" },
@@ -111,8 +97,6 @@ export const pages = {
         ],
       },
       cta: { es: "Conoce mi recorrido", en: "See my background" },
-      skillsWindow: { es: "skills.sys", en: "skills.sys" },
-      skillsEyebrow: { es: "Stack cargado", en: "Loaded stack" },
     },
     testimonials: {
       eyebrow: { es: "Lo que dicen", en: "What clients say" },
