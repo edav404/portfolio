@@ -5,7 +5,7 @@ import { mkdtemp, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { classifyStatus, isHealthy, isValidDeploymentUuid, maskSecret, missingKeys, networkErrorCode, parseEnv, parseTimeoutMin, redact, validateOrigin } from "../../scripts/lib/deploy-env.mjs";
+import { classifyStatus, isHealthy, isValidDeploymentUuid, maskSecret, mergeWithProcessEnv, missingKeys, networkErrorCode, parseEnv, parseTimeoutMin, redact, validateOrigin } from "../../scripts/lib/deploy-env.mjs";
 
 describe("parseEnv", () => {
   it("lee claves, ignora comentarios y líneas vacías y quita comillas", () => {
@@ -15,6 +15,19 @@ describe("parseEnv", () => {
 
   it("tolera CRLF y BOM, y conserva los '=' del valor", () => {
     expect(parseEnv("﻿T=abc=def\r\nU=1\r\n")).toEqual({ T: "abc=def", U: "1" });
+  });
+});
+
+// Las credenciales reales del usuario (variables de entorno de Windows) nunca llegan al script bajo prueba.
+const isolatedEnv = () => Object.fromEntries(Object.entries(process.env).filter(([key]) => !/^(COOLIFY_|CF_)/.test(key)));
+
+describe("mergeWithProcessEnv", () => {
+  it("el archivo manda y el entorno solo rellena claves conocidas que falten o estén vacías", () => {
+    const merged = mergeWithProcessEnv(
+      { COOLIFY_URL: "https://archivo", COOLIFY_TOKEN: "" },
+      { COOLIFY_URL: "https://entorno", COOLIFY_TOKEN: "t", COOLIFY_APP_UUID: "u", CF_ZONE_ID: "z", PATH: "x" },
+    );
+    expect(merged).toEqual({ COOLIFY_URL: "https://archivo", COOLIFY_TOKEN: "t", COOLIFY_APP_UUID: "u", CF_ZONE_ID: "z" });
   });
 });
 
@@ -122,7 +135,7 @@ describe("scripts/deploy-coolify.mjs (servidores simulados)", { timeout: 30_000 
     const file = path.join(dir, `env-${Math.random().toString(36).slice(2)}.env`);
     await writeFile(file, envText ?? `COOLIFY_URL=${origin}\nCOOLIFY_TOKEN=${TOKEN}\nCOOLIFY_APP_UUID=app-uuid-1\nCF_ZONE_ID=zona1\nCF_API_TOKEN=${CF_TOKEN}\n`);
     return new Promise<{ code: number; out: string }>((resolve) => {
-      execFile(process.execPath, [script, ...args], { env: { ...process.env, COOLIFY_ENV_FILE: file, EDAV_DEPLOY_POLL_MS: "20", EDAV_CF_API_BASE: origin }, timeout: 20_000 }, (error, stdout, stderr) => {
+      execFile(process.execPath, [script, ...args], { env: { ...isolatedEnv(), COOLIFY_ENV_FILE: file, EDAV_DEPLOY_POLL_MS: "20", EDAV_CF_API_BASE: origin }, timeout: 20_000 }, (error, stdout, stderr) => {
         resolve({ code: error ? ((error as { code?: number }).code ?? 1) : 0, out: `${stdout}\n${stderr}` });
       });
     });

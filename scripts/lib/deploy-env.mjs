@@ -23,6 +23,16 @@ export function parseEnv(text) {
   return values;
 }
 
+/**
+ * Une el archivo con las variables de entorno: el archivo manda y el entorno (p. ej. variables de usuario de
+ * Windows, las mismas que usa el MCP de Coolify) rellena las claves conocidas que falten o estén vacías.
+ */
+export function mergeWithProcessEnv(fileValues, processEnv) {
+  const values = { ...fileValues };
+  for (const key of [...REQUIRED_KEYS, ...OPTIONAL_KEYS]) if (!values[key] && processEnv[key]) values[key] = processEnv[key];
+  return values;
+}
+
 /** Claves obligatorias ausentes o vacías (solo nombres, nunca valores). */
 export function missingKeys(values) {
   return REQUIRED_KEYS.filter((key) => !values[key]);

@@ -2,9 +2,18 @@
 
 Complementa [`despliegue-coolify.md`](./despliegue-coolify.md) (alta del recurso) y el Paso 1 de [`plan-fases-6-8.md`](./plan-fases-6-8.md). Aquí solo está el orden de salida y las comprobaciones.
 
-## 1. Preparar `private/coolify.env`
+## 1. Credenciales: variables de entorno o `private/coolify.env`
 
-Archivo local, ignorado por git (`/private/`). Nunca se pega en chats, issues ni logs.
+**Opción recomendada: variables de entorno de usuario de Windows.** Las comparten `npm run deploy` y el MCP de Coolify (`.mcp.json`, que solo contiene `${COOLIFY_URL}` y `${COOLIFY_TOKEN}`, sin secretos). Se definen en una terminal propia, nunca en el chat:
+
+```powershell
+[Environment]::SetEnvironmentVariable("COOLIFY_URL", "https://<panel de Coolify>", "User")
+$t = Read-Host "Token de Coolify" -MaskInput; [Environment]::SetEnvironmentVariable("COOLIFY_TOKEN", $t, "User"); Remove-Variable t
+```
+
+Después, cerrar y volver a abrir Claude Code (y la terminal) para que las lea, y aprobar el servidor `coolify` cuando lo pida. `COOLIFY_APP_UUID` se añade igual cuando exista la aplicación. MCP: activarlo en Settings → Advanced → «API and MCP» → MCP server: Enabled (si no, `/mcp` da 404). Ámbitos del token para el MCP: `read`, `write` (crear la aplicación) y `deploy`; `read:sensitive` solo si hacen falta logs. Revocar `write` cuando ya no se necesite.
+
+**Alternativa: `private/coolify.env`.** Archivo local, ignorado por git (`/private/`). Nunca se pega en chats, issues ni logs. Si existe, sus valores mandan sobre los del entorno.
 
 ```
 COOLIFY_URL=https://<panel de Coolify>

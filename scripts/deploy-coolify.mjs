@@ -13,8 +13,9 @@
  * Salida segura: nunca se imprime `--site` crudo, `error.message` ni valores devueltos por Coolify (solo el
  * origen validado, la operación, un código de red controlado y mensajes locales).
  *
- * Lee `private/coolify.env` (ignorado por git): COOLIFY_URL, COOLIFY_TOKEN, COOLIFY_APP_UUID y, opcionales,
- * CF_ZONE_ID y CF_API_TOKEN (permiso "Cache Purge" limitado a la zona). Nunca imprime valores secretos.
+ * Lee `private/coolify.env` (ignorado por git, opcional) y, para lo que falte, las variables de entorno:
+ * COOLIFY_URL, COOLIFY_TOKEN, COOLIFY_APP_UUID y, opcionales, CF_ZONE_ID y CF_API_TOKEN (permiso "Cache Purge"
+ * limitado a la zona). Nunca imprime valores secretos.
  *
  * Supuestos sobre la API v4 de Coolify (https://coolify.io/docs/api-reference), a confirmar en el primer uso real:
  * - Disparar: `GET {COOLIFY_URL}/api/v1/deploy?uuid=<app>&force=<bool>` con `Authorization: Bearer <token>`;
@@ -29,7 +30,7 @@
 import { readFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { classifyStatus, isHealthy, isValidDeploymentUuid, maskSecret, missingKeys, networkErrorCode, parseEnv, parseTimeoutMin, validateOrigin } from "./lib/deploy-env.mjs";
+import { classifyStatus, isHealthy, isValidDeploymentUuid, maskSecret, mergeWithProcessEnv, missingKeys, networkErrorCode, parseEnv, parseTimeoutMin, validateOrigin } from "./lib/deploy-env.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const envPath = process.env.COOLIFY_ENV_FILE ? resolve(process.env.COOLIFY_ENV_FILE) : resolve(root, "private", "coolify.env");
@@ -50,11 +51,11 @@ if (!site) fail("--site no es válido: se espera un origen https://dominio (http
 const timeoutMs = parseTimeoutMin(option("--timeout-min", "15"));
 if (!timeoutMs) fail("--timeout-min debe ser un número mayor que 0 (minutos).");
 
-let text;
-try { text = await readFile(envPath, "utf8"); } catch { fail("Falta private/coolify.env (ignorado por git). Claves: COOLIFY_URL, COOLIFY_TOKEN, COOLIFY_APP_UUID; opcionales CF_ZONE_ID y CF_API_TOKEN. Ver docs/despliegue-fase6.md."); }
-const env = parseEnv(text);
+let text = "";
+try { text = await readFile(envPath, "utf8"); } catch { /* opcional: las claves pueden venir del entorno */ }
+const env = mergeWithProcessEnv(parseEnv(text), process.env);
 const missing = missingKeys(env);
-if (missing.length) fail(`En private/coolify.env faltan o están vacías: ${missing.join(", ")}.`);
+if (missing.length) fail(`Faltan o están vacías (en private/coolify.env o en variables de entorno): ${missing.join(", ")}. Opcionales: CF_ZONE_ID y CF_API_TOKEN. Ver docs/despliegue-fase6.md.`);
 const coolifyOrigin = validateOrigin(env.COOLIFY_URL);
 if (!coolifyOrigin) fail("COOLIFY_URL no es válida: debe ser https://host (http solo con localhost/127.0.0.1), sin credenciales, ruta, query ni fragmento.");
 const apiBase = `${coolifyOrigin}/api/v1`;
