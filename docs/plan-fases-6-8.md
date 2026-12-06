@@ -146,5 +146,5 @@ Las 8 propuestas del cierre de la Fase 5 se reparten en tres fases. Esta numerac
 | Fase 4 | Q16: Atrás en Pocket por apps locales · Q17: destino de `?view=retro` y paso de 307 a 308 | Fase 7 |
 | Fase 3 | Vigilar `experimental.globalNotFound` en cada actualización de Next | Cada fase |
 | Fase 2 | `docs/seo-blog.md` y escenario Cloudflare/Traefik de `docs/seguridad-proxies.md` | Fase 6 (despliegue) |
-| Auditorías | `AUDITORIA-2026-11-26.md` y `AUDITORIA-2026-12-04.md` sin versionar: decidir si se guardan | Cierre de la Fase 6 |
+| Auditorías | Hecho: la del 2026-12-04 en `docs/auditoria/08-dos-modos-2026-12-04.md`; la del 2026-11-26 (intermedia, superada) solo en local | — |
 | Ideas futuras | Blog con más artículos, testimonios verificados con enlace, página «Uses»/setup y un modo oscuro de la web | Después de la Fase 8 |

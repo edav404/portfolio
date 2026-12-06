@@ -100,7 +100,7 @@ Implementada en la rama `fase/4-os-ventanas` (diseño en `docs/arquitectura-os.m
 
 ## Fase 5 — Dos modos: web y escritorio
 
-Implementada en la rama `fase/5-dos-modos` a partir de `AUDITORIA-2026-12-04.md` (decisiones: reclutador primero, web limpia con guiños Y2K, interruptor siempre visible). **Se abandona la ruta `/classic` (M3):** el sitio público *es* el modo web y todo el XP vive en `/os/`.
+Implementada en la rama `fase/5-dos-modos` a partir de `docs/auditoria/08-dos-modos-2026-12-04.md` (decisiones: reclutador primero, web limpia con guiños Y2K, interruptor siempre visible). **Se abandona la ruta `/classic` (M3):** el sitio público *es* el modo web y todo el XP vive en `/os/`.
 
 - [x] 🔴 C1 Contacto por POST nativo sin JS (303 localizado, multipart, validación nativa) · mismo envío en la web y en el SO
 - [x] 🟠 I1 / I2 Un solo lenguaje visual en la web (tokens limpios, `Panel`; CSS de la web fuera de `/os`) y marca «edav»
