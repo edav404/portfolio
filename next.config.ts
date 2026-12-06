@@ -1,6 +1,6 @@
 import type { NextConfig } from "next";
 import { LASTFM_IMAGE_HOSTS } from "./lib/server/lastfm-hosts";
-import { wordpressRedirects } from "./lib/redirects";
+import { osRedirects, wordpressRedirects } from "./lib/redirects";
 
 const isDev = process.env.NODE_ENV === "development";
 
@@ -10,10 +10,11 @@ const isDev = process.env.NODE_ENV === "development";
  * Por eso `script-src` necesita `'unsafe-inline'` (scripts inline de hidratación de Next).
  * Ver node_modules/next/dist/docs/01-app/02-guides/content-security-policy.md.
  *
- * Se publica en Report-Only: las violaciones salen en la consola del navegador y no bloquean nada.
- * Cuando la consola esté limpia en todas las vistas, cambiar CSP_ENFORCE a `true`.
+ * Se aplica (enforcement) por defecto; `npm run csp:check` la verifica contra el build real (portada,
+ * proyectos, contacto, /os/, asistente, audio y protector de pantalla). Para volver a Report-Only al
+ * compilar, `CSP_REPORT_ONLY=1`. Las cabeceras se fijan en build: no se cambian con el servidor en marcha.
  */
-const CSP_ENFORCE = false;
+const CSP_ENFORCE = process.env.CSP_REPORT_ONLY !== "1";
 
 const cspDirectives = [
   "default-src 'self'",
@@ -66,6 +67,8 @@ const nextConfig: NextConfig = {
   images: { unoptimized: true },
   // Solo afecta a `next dev` (túneles de prueba).
   allowedDevOrigins: ["127.0.0.1", "localhost", "*.trycloudflare.com"],
+  // El indicador aparece sobre el botón Inicio en la vista Pocket.
+  devIndicators: false,
   turbopack: { root: process.cwd() },
   // 404 de URLs sin ruta renderizado en servidor con lang="es" (app/global-not-found.tsx; spike en
   // docs/arquitectura-rutas.md §9). Experimental: scripts/smoke-routes.mjs vigila que siga funcionando.
@@ -77,9 +80,9 @@ const nextConfig: NextConfig = {
       { source: "/api/contact.php", destination: "/api/contact/" },
     ];
   },
-  // 301/308 de las URLs del WordPress antiguo (anexo 07 de la auditoría).
+  // `?view=retro` → /os/ (307, O9) y 308 de las URLs del WordPress antiguo (anexo 07 de la auditoría).
   async redirects() {
-    return wordpressRedirects;
+    return [...osRedirects, ...wordpressRedirects];
   },
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];

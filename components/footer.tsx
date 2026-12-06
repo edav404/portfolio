@@ -1,5 +1,7 @@
 import Link from "next/link";
+import { ModeLink } from "@/components/shell/mode-link";
 import { ContactKit } from "@/components/ui";
+import { modeIndex } from "@/lib/mode-index";
 import { profile } from "@/content/profile";
 import { href } from "@/content/routes";
 import type { Locale } from "@/content/types";
@@ -20,8 +22,7 @@ export function Footer({ locale }: { locale: Locale }) {
         </div>
         <nav className="footer-links" aria-label={a11y.footerNav}>
           {links.map((link) => <Link key={link.key} href={link.href}>{link.label}</Link>)}
-          {/* Carga completa a propósito: así la portada monta de nuevo y abre el escritorio aunque ya se esté en la portada. */}
-          <a href={`${href("home", locale)}?view=retro`}>{copy.desktopMode}</a>
+          <ModeLink index={modeIndex(locale)} locale={locale}>{copy.desktopMode}</ModeLink>
           <a href={`https://www.last.fm/user/${profile.contact.lastfm}`} target="_blank" rel="noreferrer">{copy.lastfm}</a>
         </nav>
       </div>

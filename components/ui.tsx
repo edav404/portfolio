@@ -9,11 +9,25 @@ import { cvHref } from "@/content/site";
 import type { Locale } from "@/content/types";
 import { format, uiFor } from "@/content/ui";
 
+/**
+ * Ventana retro con barra de título y controles de adorno. Es el guiño Y2K de la web y solo se usa
+ * una vez (la ventana `whoami.exe` del hero); el resto de paneles usa `Panel`.
+ */
 export function Window({ title, children, className = "" }: { title: string; children: ReactNode; className?: string }) {
   return (
-    <div className={`window ${className}`}>
+    <div className={`window ${className}`.trim()}>
       <div className="window-bar"><span>{title}</span><div className="window-controls" aria-hidden="true"><i/><i/><i/></div></div>
       <div className="window-body">{children}</div>
+    </div>
+  );
+}
+
+/** Panel sobrio: borde de 1 px y título mono. Para contenido agrupado en las páginas interiores. */
+export function Panel({ title, children, className = "" }: { title?: string; children: ReactNode; className?: string }) {
+  return (
+    <div className={`panel ${className}`.trim()}>
+      {title && <div className="panel-title">{title}</div>}
+      <div className="panel-body">{children}</div>
     </div>
   );
 }
@@ -51,7 +65,7 @@ export function ProjectCard({ project, locale, eager = false }: { project: CaseS
   const title = projectTitle(project, locale);
   const copy = uiFor(locale, "project");
   return (
-    <article className="project-card">
+    <article className="project-card" data-cover={project.coverIsPlaceholder ? "placeholder" : undefined}>
       <Link href={href("project", locale, { slug: project.slug })} aria-label={format(copy.viewCaseStudy, { title })}>
         <div className="project-image">
           <Image src={project.image} alt={project.alt?.[locale] ?? title} fill sizes="(max-width: 760px) 100vw, 50vw" fetchPriority={eager ? "high" : undefined} />

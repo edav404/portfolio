@@ -38,7 +38,7 @@ Citas a la documentación de Next relativas a `node_modules/next/dist/docs/01-ap
 | `/classic/` | `/en/classic/` | `…/(site)/classic/` ×2 | classic | No (canonical → home, fuera del sitemap) | ○ | F5 |
 | `/os/` | `/en/os/` | `(es)/os/` / `(en)/en/os/` | xp | No (`noindex, follow`) | ○ | F4 |
 | `/os/proyectos/<slug>/` | `/en/os/projects/<slug>/` | `…/os/…/[slug]/` | xp | No | ● | F4 |
-| `/?view=retro` | `/en/?view=retro` | mismo HTML que `/` | classic + overlay xp | canonical `/` | ○ | existe; en F5, **307** a `/os/` |
+| `/?view=retro` | `/en/?view=retro` | mismo HTML que `/` | classic + overlay xp | canonical `/` | ○ | **307** a `/os/?view=retro` (hecho en O9, `lib/redirects.ts` `osRedirects`); sin la query, la portada sigue en 200 |
 | 404 | 404 bajo `/en/` | `(site)/[...missing]/page.tsx` + `(site)/not-found.tsx` por idioma | classic | `noindex` | ƒ (`force-dynamic`) | F3 |
 | `/api/*` | — | `api/*/route.ts` | — | No | ƒ | existen |
 | `/cv/*.pdf` | — | `cv/[file]/route.ts` | — | Sí | ● | existe |
@@ -86,7 +86,7 @@ export default async function Page({ params }: PageProps<"/en/projects/[slug]">)
 - `<html>` sin tema; tokens base en `:root`.
 - `(site)/layout.tsx`: `<div class="theme-root" data-theme="classic">` a altura completa. En F3 `classic` reproduce el aspecto actual; en F5 cambian los valores, no los nombres.
 - `os/layout.tsx` (F4): `data-theme="xp"`, `position: fixed; inset: 0`. Sustituye a `body:has(.desktop-os)`.
-- Overlay de `/?view=retro` (hasta F5): `createPortal(…, document.body)` con `data-theme="xp"`; bloqueo de scroll con `html[data-os-open]`, no `:has()`.
+- (Retirado en O9) Overlay de `/?view=retro`: `createPortal(…, document.body)` con `data-theme="xp"`; bloqueo de scroll con `html[data-os-open]`, no `:has()`.
 - Reglas: todo lo temático por custom properties en `[data-theme="…"]`; sin selectores descendientes del tipo `[data-theme] .x`; sin `:has()` para temas; temas no anidados; los portales llevan su propio `data-theme`.
 
 ### 2.2 Coste de cruzar layouts raíz
@@ -246,7 +246,7 @@ Worktree desechable sobre `d58085b`, `next build` + `node .next/standalone/serve
 
 ### 9.2 Alternativa `global-not-found` (experimental)
 
-`experimental.globalNotFound: true` + `app/global-not-found.tsx` (documento propio con `globals.css`): `/_not-found` vuelve a ser ○ y todo lo que no casa con ninguna ruta sale **renderizado en servidor**: 404, `<html lang>` fijo, `noindex`, icono, hoja de estilos y `<title>` propio. Se comprobó también que un slug rechazado por `dynamicParams=false` **sin** catch-all cuenta como "sin ruta" y va al global, y que `/_next/static/x.js` vuelve al 404 `text/plain` de Next. Limitación: no es localizable. El componente puede ser dinámico, pero las cabeceras que recibe son solo `host, user-agent, accept, x-forwarded-*`: no hay ruta de la petición sin `proxy.ts` (descartado por D3).
+`experimental.globalNotFound: true` + `app/global-not-found.tsx` (documento propio con `base.css` y `site.css`): `/_not-found` vuelve a ser ○ y todo lo que no casa con ninguna ruta sale **renderizado en servidor**: 404, `<html lang>` fijo, `noindex`, icono, hoja de estilos y `<title>` propio. Se comprobó también que un slug rechazado por `dynamicParams=false` **sin** catch-all cuenta como "sin ruta" y va al global, y que `/_next/static/x.js` vuelve al 404 `text/plain` de Next. Limitación: no es localizable. El componente puede ser dinámico, pero las cabeceras que recibe son solo `host, user-agent, accept, x-forwarded-*`: no hay ruta de la petición sin `proxy.ts` (descartado por D3).
 
 Variante híbrida medida (global + solo el catch-all EN):
 
@@ -279,6 +279,8 @@ Variante híbrida medida (global + solo el catch-all EN):
 | Lote Codex/QA tras P8 | `/sobre-mi/` | texto visible (fuera del snapshot) | "jul de 2026 – dic de 2026" → "jul 2026 – dic 2026" (raya entre espacios finos U+2009) | Fechas cortas por idioma (QA O3, `formatPeriod`) |
 | Lote Codex/QA tras P8 | 404 EN (`/en/<ruta inexistente>/`) | texto visible tras hidratar (fuera del snapshot) | se quita "Versión en español" del cuerpo; el 404 ES no lo mostraba | Redundante con el selector de la cabecera (QA O1) |
 | P9 | 22 × `/en/…` (sitemap) | entradas nuevas | — → 200, `lang="en"`, canonical y `og:url` propios | El EN entra en el sitemap (22 → 44 URLs). Las 22 URLs ES y las 18 redirecciones no cambian en ningún campo medido |
+| O9 | `/`, `/en/` | texto visible (fuera del snapshot) | botón «Abrir EDAV Desktop 98» → enlace real «Abrir EDAV OS» a `/os/` (`/en/os/`) con `prefetch={false}`; pie: «Modo escritorio (EDAV OS)» como enlace a `/os/` | Corte O9 |
+| O9 | `/?view=retro`, `/en/?view=retro` | status, Location | 200 (overlay) → 307 a `/os/?view=retro` y `/en/os/?view=retro` | Corte O9 (fuera del snapshot; `scripts/smoke-routes.mjs` bloque 8) |
 
 Sin más cambios en status, `Location`, `lang`, `<title>` ni canonical de las 22 URLs del sitemap ni de las 18 redirecciones. La portada conserva su título absoluto (62 caracteres, excepción deliberada). En P4 el texto visible (y `aria-label`/`alt`/`placeholder`/`title`) de las 23 páginas medidas es idéntico al de P3. `npm run smoke` lo vigila contra el servidor standalone (CI incluido).
 
@@ -290,7 +292,7 @@ Estructura (simplificación de §8: sin grupo `(en)`):
 
 ```
 app/en/
-  layout.tsx                ← raíz EN: rootMetadata("en"); <Document locale="en">; importa globals.css
+  layout.tsx                ← raíz EN: rootMetadata("en"); <Document locale="en">; importa styles/base.css; los layouts `(site)` importan styles/site.css
   (site)/
     layout.tsx · template.tsx   ← <SiteShell locale="en"> (mismo ThemeRoot classic; data-page="home" en /en/)
     not-found.tsx               ← <NotFoundView locale="en">
@@ -415,3 +417,35 @@ app/en/
     sin intercambio HTML/RSC.
   - Enviar el sitemap y revisar en Search Console.
 
+
+## 12. Rutas del SO (O3, Fase 4)
+
+Primera entrega de `/os/` (docs/arquitectura-os.md §1): rutas, catálogo y metadata, sin shell cliente todavía.
+
+- **Rutas nuevas** (`since: 4`, `indexable: false`, ya reservadas en `content/routes.ts`): `/os/`,
+  `/os/proyectos/<slug>/`, `/en/os/`, `/en/os/projects/<slug>/`. Árbol: `app/(es)/os/` y `app/en/os/`,
+  **hermanos de `(site)`** (layout propio por idioma, sin `template.tsx`; el `page-transition` queda en
+  `(site)`). Cuelgan del layout raíz de su idioma, como las páginas públicas.
+- **Catálogo único** `osProjectSlugs` (`content/projects.ts`; por defecto los 13 casos con portada, Q6). Lo
+  consumen `osProjectParams()` (`generateStaticParams`), `refs()` de `lib/i18n/pages.ts` (selector de
+  idioma), y las vistas (listado y detalle). `dynamicParams = false` en ambos slugs. `os` está en
+  `staticKeys`. `publicPages()` las excluye por `indexable`: fuera del sitemap y de `llms.txt`.
+- **Metadata** (`components/views/os.tsx`): `osMetadata` y `osProjectMetadata` usan `buildMetadata`, que por
+  `seoEligibility` da `robots: noindex, follow`, canonical y `og:url` propios, sin hreflang ni
+  `og:locale:alternate`. Los layouts `os/` repiten el `noindex` como red. `robots.ts` no cambia (sin
+  `Disallow: /os/`, para que el `noindex` se pueda leer).
+- **404 bajo `/os/`**: ES, `global-not-found` (HTML completo, `lang="es"`, `noindex`, sin canonical).
+  EN, el "error shell" de Next (404 + `noindex`, sin canonical; §9.1): los `/en/os/…` no pasan por el
+  `not-found.tsx` de `(site)`. Un slug excluido (p. ej. `vaulto`, sin portada) responde igual.
+- **Tests**: `route-files.test.ts` con `CURRENT_PHASE = 4` y raíz por familia (`os*` bajo `app/(es)` y
+  `app/en`, no bajo `(site)`); `app-structure.test.ts` (layout propio, sin `template.tsx`, parámetros del
+  catálogo); `route-os.test.ts` (catálogo = casos públicos, mismo conjunto en SSG, selector y detalle, slug
+  excluido sin metadata ni enlace, metadata, fuera de `publicPages`); `i18n-links.test.ts` cuenta `os` y
+  sus proyectos en `availablePages()`.
+- **Smoke**: `/os/`, `/en/os/` y un proyecto en cada idioma (200, `lang`, `noindex, follow`, canonical y
+  `og:url` propios, sin hreflang, fuera del sitemap, `os-root` y `<noscript>` en el HTML inicial, enlaces
+  reales a los proyectos) y 404 con `noindex` para slugs fuera del catálogo y rutas inexistentes.
+- **Línea base** (`tests/fixtures/routes-baseline.json`): sin cambios. El SO no entra al sitemap ni a las
+  redirecciones; el sitemap sigue en 44 URLs.
+- **Microcopy**: sección nueva `ui.osShell` (no `ui.os`) para no engordar el HTML de `/` mientras el overlay
+  siga vivo; en O9 se retira `os` y `osShell` pasa a llamarse `os`.

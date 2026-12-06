@@ -1,4 +1,4 @@
-import { ContactKit, Cta, JsonLd, SectionHeading, Window } from "@/components/ui";
+import { ContactKit, Cta, JsonLd, Panel, SectionHeading } from "@/components/ui";
 import { education, experience, experienceSince, type ExperienceEntry } from "@/content/experience";
 import { pageFor } from "@/content/pages";
 import { profile, skillGroups, skills } from "@/content/profile";
@@ -43,7 +43,7 @@ export function AboutView({ locale }: { locale: Locale }) {
         <h2>{profile.about.bioTitle[locale]}</h2>
         {profile.bio[locale].map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
       </div>
-      <Window title={page.profile.windowTitle}>
+      <Panel title={page.profile.windowTitle}>
         <dl className="profile-list">
           <div><dt>{page.profile.name}</dt><dd>{profile.fullName}</dd></div>
           <div><dt>{page.profile.base}</dt><dd>{profile.location[locale]}</dd></div>
@@ -52,7 +52,7 @@ export function AboutView({ locale }: { locale: Locale }) {
           <div><dt>{page.profile.mode}</dt><dd><span className="status-inline">{profile.availability[locale]}</span></dd></div>
         </dl>
         <ContactKit locale={locale} className="about-contact" label={uiFor(locale, "contactKit").labelWithCv}/>
-      </Window>
+      </Panel>
     </section>
 
     <section className="section-shell section-block" aria-labelledby="experiencia-title">
@@ -81,12 +81,12 @@ export function AboutView({ locale }: { locale: Locale }) {
 
     <section className="section-shell section-block">
       <SectionHeading eyebrow={page.skills.eyebrow} title={page.skills.title}/>
-      <Window title={page.skills.windowTitle}>
+      <Panel title={page.skills.windowTitle}>
         {skillGroups.map((group) => <div key={group.id}>
           <h3>{group.label[locale]}</h3>
           <div className="skill-cloud" role="list">{skills[group.id].map((skill) => <span role="listitem" key={skill}>{skill}</span>)}</div>
         </div>)}
-      </Window>
+      </Panel>
     </section>
 
     <section className="section-shell final-cta"><div><p className="eyebrow">{page.finalCta.eyebrow}</p><h2>{page.finalCta.title}</h2></div><Cta href={contact}>{page.finalCta.cta}</Cta></section>

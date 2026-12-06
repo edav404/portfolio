@@ -41,6 +41,12 @@ export function rootMetadata(locale: Locale): Metadata {
 
 export type MetadataImage = { url: string; alt: string; width?: number; height?: number };
 
+/** Imagen social por defecto por idioma (1200×630). Se genera con scripts/make-og.mjs. */
+export const defaultOgImage: Record<Locale, MetadataImage> = {
+  es: { url: "/og/default-es.png", width: 1200, height: 630, alt: "Emmanuel Dávila, desarrollador Full Stack y de automatización, junto a una ventana de EDAV OS" },
+  en: { url: "/og/default-en.png", width: 1200, height: 630, alt: "Emmanuel Dávila, Full-Stack & Automation Developer, next to an EDAV OS window" },
+};
+
 export type BuildMetadataOptions = RouteRef & {
   locale: Locale;
   /** Título de la página; pasa por la plantilla "%s | Emmanuel Dávila" salvo con `absoluteTitle`. */
@@ -70,7 +76,8 @@ export function buildMetadata(options: BuildMetadataOptions): Metadata {
   // ni og:locale:alternate cuando la página delega el canonical (`canonicalTo`).
   const eligibility = seoEligibility(options);
   const others = eligibility.alternates ? Object.keys(alternatesFor(options)).filter((other) => other !== locale) as Locale[] : [];
-  const images = image ? [{ ...image, url: absoluteUrl(image.url) }] : undefined;
+  const social = image ?? defaultOgImage[locale];
+  const images = [{ ...social, url: absoluteUrl(social.url) }];
   const aboutUrl = absoluteUrl(hrefFor({ route: "about" }, locale));
 
   return {
@@ -91,10 +98,10 @@ export function buildMetadata(options: BuildMetadataOptions): Metadata {
       description,
       locale: ogLocale[locale],
       ...(others.length > 0 ? { alternateLocale: others.map((other) => ogLocale[other]) } : {}),
-      ...(images ? { images } : {}),
+      images,
       ...(article ? { publishedTime: article.publishedTime, modifiedTime: article.modifiedTime, authors: [aboutUrl], tags: article.tags ? [...article.tags] : undefined } : {}),
     },
-    twitter: { card: "summary_large_image", title: fullTitle, description, ...(images ? { images } : {}) },
+    twitter: { card: "summary_large_image", title: fullTitle, description, images },
     ...(eligibility.indexable ? {} : { robots: { index: false, follow: true } }),
   };
 }

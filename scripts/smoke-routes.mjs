@@ -16,6 +16,9 @@
  *   el selector de idioma): 200, lang="en", canonical y og:url propios; desde P9 sin noindex, con
  *   hreflang recíproco y og:locale:alternate (antes, noindex y sin hreflang); 404 del catch-all EN
  *   con noindex.
+ * - SO (Fase 4): /os/, /en/os/ y un proyecto en cada idioma: 200, noindex, canonical y og:url propios,
+ *   sin hreflang, fuera del sitemap; 404 con noindex bajo /os/.
+ * - `?view=retro` (ES/EN, parámetros extra, sin barra): 307 a /os/?view=retro; portada sin view = 200.
  * Sale con código 1 si algo falla.
  */
 import { readFile } from "node:fs/promises";
@@ -110,7 +113,7 @@ for (const path of ["/no-existe/", "/proyectos/no-existe/", "/blog/no-existe/", 
   check(!/rel="canonical"/.test(page.html), `${path}: el 404 no debe tener canonical`);
 }
 
-// 4) Árbol EN (P6): rastreo desde /en/ por los enlaces internos bajo /en/.
+// 4) Árbol EN (P6): rastreo desde /en/ por los enlaces internos bajo /en/ (sin /en/os/: noindex, bloque 7).
 const enSeeds = ["/en/", "/en/projects/", "/en/services/", "/en/about/", "/en/blog/", "/en/now/", "/en/contact/"];
 const enSeen = new Set();
 const enQueue = [...enSeeds];
@@ -129,7 +132,7 @@ while (enQueue.length) {
   const noindex = /<meta name="robots" content="noindex/.test(page.html);
   check(enPublished ? !noindex : noindex, `${path}: noindex=${noindex} con EN ${enPublished ? "publicado" : "sin publicar"}`);
   if (!enPublished) check(!/<link rel="alternate" hrefLang=/i.test(page.html), `${path}: hreflang antes de publicar el EN`);
-  for (const [, href] of page.html.matchAll(/<a\b[^>]*\bhref="(\/en\/[^"#?]*)/g)) if (!enSeen.has(href)) enQueue.push(href);
+  for (const [, href] of page.html.matchAll(/<a\b[^>]*\bhref="(\/en\/[^"#?]*)/g)) if (!enSeen.has(href) && !href.startsWith("/en/os/")) enQueue.push(href); // el SO (noindex) se comprueba en el bloque 7
 }
 check(enSeen.size >= 9, `árbol EN: solo ${enSeen.size} páginas alcanzables`);
 
@@ -184,8 +187,71 @@ check(notFoundSwitch?.href === "/en/" && notFoundSwitch?.lang === "en", `/no-exi
 // El 404 EN es el "error shell" (§9.1): su selector solo existe tras hidratar; la navegación real
 // desde /en/no-existe/ se comprueba con navegador (ver docs §11.5).
 
+// 7) SO (Fase 4, docs/arquitectura-os.md §1.6): 200, noindex, canonical y og:url propios, sin hreflang
+// ni og:locale:alternate, fuera del sitemap y con enlaces reales a los proyectos autorizados.
+// Slug autorizado conocido (osProjectSlugs: todo el catálogo publicado; los proyectos sin captura usan placeholder).
+const osSlug = "cia-sur";
+// vaulto usa portada placeholder (Fase 5, I5): también es una ventana publicada.
+const osPages = [["/os/", "es"], ["/en/os/", "en"], [`/os/proyectos/${osSlug}/`, "es"], [`/en/os/projects/${osSlug}/`, "en"], ["/os/proyectos/vaulto/", "es"], ["/en/os/projects/vaulto/", "en"]];
+for (const [path, expectedLang] of osPages) {
+  const page = await get(path);
+  check(page.status === 200, `${path} → ${page.status}`);
+  check(lang(page.html) === expectedLang, `${path}: lang=${lang(page.html)}`);
+  check(/<meta name="robots" content="noindex, follow"/.test(page.html), `${path}: sin noindex, follow`);
+  check(new URL(attr(page.html, 'rel="canonical"', "href") ?? "x:", base).pathname === path, `${path}: canonical no es el propio`);
+  check(new URL(attr(page.html, 'property="og:url"', "content") ?? "x:", base).pathname === path, `${path}: og:url no es el propio`);
+  check(!/<link rel="alternate" hrefLang=/i.test(page.html), `${path}: hreflang en una ruta noindex`);
+  check(!attr(page.html, 'property="og:locale:alternate"', "content"), `${path}: og:locale:alternate en una ruta noindex`);
+  check(!paths.includes(path), `${path}: está en el sitemap`);
+  check(/class="os-root"/.test(page.html) && /<noscript>/.test(page.html), `${path}: sin os-root o <noscript> en el HTML inicial`);
+}
+for (const [path, prefix] of [["/os/", "/os/proyectos/"], ["/en/os/", "/en/os/projects/"]]) {
+  check((await get(path)).html.includes(`href="${prefix}${osSlug}/"`), `${path}: sin enlace real a ${prefix}${osSlug}/`);
+}
+// Slug fuera del catálogo y rutas inexistentes bajo /os/: 404 con noindex y sin canonical.
+for (const path of ["/os/proyectos/no-existe/", "/en/os/projects/no-existe/", "/os/no-existe/", "/en/os/no-existe/"]) {
+  const page = await get(path);
+  check(page.status === 404, `${path} → ${page.status} (se esperaba 404)`);
+  check(/<meta name="robots" content="noindex"/.test(page.html), `${path}: sin noindex`);
+  check(!/rel="canonical"/.test(page.html), `${path}: el 404 no debe tener canonical`);
+}
+
+// 8) `?view=retro` (O9, docs/arquitectura-os.md §11 O5/Q17): 307 de la portada al SO conservando la query.
+// Sin barra final (/en?view=retro) Next antepone su 308 a /en/ y después aplica esta regla. La portada sin
+// `view=retro` sigue en 200 y enlaza a /os/ con enlaces reales (sin `?view=retro`).
+const retroCases = [
+  ["/?view=retro", "/os/?view=retro"],
+  ["/?view=retro&utm_source=x", "/os/?view=retro&utm_source=x"],
+  ["/?utm_source=x&view=retro", "/os/?utm_source=x&view=retro"],
+  ["/en/?view=retro", "/en/os/?view=retro"],
+  ["/en/?view=retro&utm_source=x", "/en/os/?view=retro&utm_source=x"],
+];
+for (const [path, expected] of retroCases) {
+  const first = await get(path);
+  check(first.status === 307, `${path} → ${first.status} (se esperaba 307)`);
+  const target = first.location ? new URL(first.location, base) : null;
+  const want = new URL(expected, base);
+  check(target?.pathname === want.pathname && [...want.searchParams].every(([key, value]) => target.searchParams.get(key) === value) && [...target.searchParams].length === [...want.searchParams].length,
+    `${path} → Location ${first.location} (se esperaba ${expected})`);
+  const os = await get(want.pathname + want.search);
+  check(os.status === 200, `${expected} → ${os.status}`);
+}
+{
+  const noSlash = await get("/en?view=retro");
+  check(noSlash.status === 308 && new URL(noSlash.location ?? "x:", base).pathname === "/en/", `/en?view=retro → ${noSlash.status} ${noSlash.location} (se esperaba 308 a /en/)`);
+}
+for (const [path, osPath] of [["/", "/os/", ""], ["/en/", "/en/os/", ""], ["/?utm_source=x", "/os/", ""], ["/en/?view=standard", "/en/os/", ""]]) {
+  const page = await get(path);
+  check(page.status === 200, `${path} → ${page.status} (sin view=retro debe ser 200)`);
+  check(page.html.includes(`href="${osPath}"`), `${path}: sin enlace real a ${osPath}`);
+  check(!/view=retro/.test(page.html), `${path}: aún enlaza a ?view=retro`);
+}
+const homeEs = await get("/");
+const homeEn = await get("/en/");
+check(/href="\/os\/"/.test(homeEs.html) && /href="\/en\/os\/"/.test(homeEn.html), "las portadas no enlazan a /os/ y /en/os/");
+
 if (failures.length) {
   console.error(`✗ ${failures.length} fallos:\n- ${failures.join("\n- ")}`);
   process.exit(1);
 }
-console.log(`✓ smoke de rutas: ${paths.length} URLs del sitemap, redirecciones, 404 global, ${enSeen.size} páginas EN, 404 EN y ${switchChecks} cambios de idioma`);
+console.log(`✓ smoke de rutas: ${paths.length} URLs del sitemap, redirecciones, 404 global, ${enSeen.size} páginas EN, 404 EN, ${osPages.length} páginas del SO, ${retroCases.length + 1} redirecciones ?view=retro y ${switchChecks} cambios de idioma`);

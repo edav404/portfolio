@@ -39,8 +39,13 @@ describe("sitemap e idiomas (P8)", () => {
     const { readFileSync } = await import("node:fs");
     const baseline = JSON.parse(readFileSync("tests/fixtures/routes-baseline.json", "utf8")) as { entries: { path: string; kind: string }[] };
     const expected = baseline.entries.filter((entry) => entry.kind === "sitemap").map((entry) => `https://edav.com.co${entry.path}`);
-    expect(entries.map((entry) => entry.url)).toEqual(expected);
-    expect(entries).toHaveLength(44);
+    // Los proyectos con portada placeholder (I5) son posteriores a la línea base: se comprueban aparte.
+    const { projects } = await import("@/content/projects");
+    const added = projects.filter((project) => !project.image).flatMap(({ slug }) => [`https://edav.com.co/proyectos/${slug}/`, `https://edav.com.co/en/projects/${slug}/`]);
+    const urls = entries.map((entry) => entry.url);
+    expect(urls.filter((url) => !added.includes(url))).toEqual(expected);
+    for (const url of added) expect(urls).toContain(url);
+    expect(entries).toHaveLength(44 + added.length);
   });
 
   it("solo ES publicado (simulado): solo URLs ES y sin alternates", async () => {

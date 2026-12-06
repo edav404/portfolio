@@ -2,7 +2,7 @@ import { DM_Mono, Space_Grotesk } from "next/font/google";
 
 /**
  * Fuentes de la vista web, autoalojadas con next/font (sustituyen el `@import` de Google Fonts
- * de globals.css: sin petición a terceros ni CSS bloqueante). Se exponen como variables CSS que
+ * de base.css: sin petición a terceros ni CSS bloqueante). Se exponen como variables CSS que
  * leen los tokens `--font-sans` y `--font-mono` de app/styles/tokens.css.
  *
  * Pesos realmente usados en el CSS:
