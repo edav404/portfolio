@@ -133,6 +133,7 @@ Implementada en la rama `fase/6-lanzamiento` (local, sin publicar). PR de las Fa
 - [x] Casos de estudio: modelo `caseStudy`, vistas web y SO, JSON-LD `SoftwareApplication`, guion `docs/entrevista-casos.md` (sin contenido hasta la entrevista)
 - [x] Revisión del inglés en `docs/revision-en.md` (72 cambios propuestos, sin aplicar)
 - [x] CV: ya existía (react-pdf en `/cv/…pdf`, enlaces en web y SO); ahora sin teléfono y a una columna apta para ATS
+- [x] E2E intermitente «[en · recarga en cada paso] abrir A (push)»: no se perdía el push, `verify()` miraba la URL tras 700 ms fijos y con CPU cargada el commit del router tarda más (reproducido 6/10 con `E2E_CPU_THROTTLE=4`). Ahora espera la URL antes de observar
 - [ ] Despliegue real: crear `private/coolify.env`, fusionar el PR #2, `npm run deploy`, verificar en producción
 - [ ] Entrevista de Vaulto y Encorely, capturas reales y carga de `caseStudy`
 - [ ] Aprobar filas de `docs/revision-en.md` y aplicarlas; enviar el sitemap a Search Console

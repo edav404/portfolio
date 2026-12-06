@@ -84,6 +84,8 @@ async function launch() {
     }
   });
   for (const domain of ["Page", "Runtime", "Log", "Network"]) await send(`${domain}.enable`);
+  // Simula una máquina cargada (CI lento): E2E_CPU_THROTTLE=4 reproducía el fallo intermitente del push.
+  if (Number(process.env.E2E_CPU_THROTTLE) > 1) await send("Emulation.setCPUThrottlingRate", { rate: Number(process.env.E2E_CPU_THROTTLE) });
   const goto = async (url) => { await send("Page.navigate", { url }); await sleep(300); await until("document.readyState === 'complete'"); await sleep(900); };
   const reload = async () => { await send("Page.reload"); await sleep(300); await until("document.readyState === 'complete'"); await sleep(900); };
   const close = async () => { try { ws.close(); } catch { /* cerrado */ } proc.kill(); await sleep(500); try { rmSync(profile, { recursive: true, force: true }); } catch { /* perfil en uso */ } };
@@ -165,6 +167,9 @@ const rscCount = (b, since) => b.rsc.slice(since).filter((r) => !r.prefetch).len
  * `exp`: { url, wins (sin la galería, ordenadas por barra de tareas), rsc, focus?, hist? ('same'|'+1') }
  */
 async function verify(b, label, exp, ctx) {
+  // El router de Next cambia la URL al confirmar la navegación, tras la respuesta RSC: con la CPU cargada
+  // eso pasa de 700 ms. Se espera la URL (si nunca llega, falla abajo) y luego se deja asentar.
+  await b.until(`location.pathname === ${JSON.stringify(exp.url)}`, 8000);
   await sleep(700);
   const o = await observe(b);
   const sub = (s) => `${label}: ${s}`;
